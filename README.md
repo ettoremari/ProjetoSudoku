@@ -2,6 +2,10 @@
 
 Aplicação web responsiva que representa e resolve Sudoku 9×9 como um problema de coloração de grafos. Cada uma das 81 células é um vértice, os valores de 1 a 9 são as cores e uma aresta liga duas células que compartilham linha, coluna ou bloco 3×3.
 
+## Versão em um único HTML
+
+[Baixar o Sudoku Graph Lab executável em um único arquivo HTML](https://github.com/ettoremari/ProjetoSudoku/raw/refs/heads/main/sudoku-graph-lab.html). O arquivo incorpora a estrutura da página, os estilos e os scripts do jogo; baixe-o e abra-o em um navegador moderno, sem instalação ou servidor. As fontes Google são opcionais e usam fontes de sistema como alternativa quando estiver offline.
+
 ## Executar
 
 Abra `index.html` em um navegador moderno. Não há dependências, etapa de compilação ou servidor obrigatório. Para servir os arquivos localmente:
@@ -43,4 +47,5 @@ A solução final é validada verificando todas as arestas; a interface também 
 - `style.css`: tema escuro e layouts responsivos.
 - `sudoku.js`: geração, grafo de restrições, domínios, validação e backtracking.
 - `app.js`: interação, desenho do tabuleiro e visualização local do grafo.
+- `sudoku-graph-lab.html`: versão executável autônoma com CSS e JavaScript incorporados.
 - `tests/sudoku.test.js`: testes matemáticos sem dependências para grafo, geração, conflitos e solucionador. Execute com `node --test`.
