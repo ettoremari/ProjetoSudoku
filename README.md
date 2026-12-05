@@ -12,6 +12,8 @@ python3 -m http.server 8000
 
 Depois, acesse `http://localhost:8000`. Os arquivos estáticos também podem ser publicados diretamente no GitHub Pages; ainda não há um endereço publicado.
 
+Para uma versão portátil em um único arquivo, abra `sudoku.html`. Ela inclui o estilo, a lógica e a interface interativa e funciona sem carregar outros arquivos ou acessar a rede.
+
 ## Usar
 
 - Escolha entre 17 e 81 pistas e gere um novo tabuleiro. A quantidade selecionada é preservada exatamente.
@@ -39,6 +41,7 @@ A solução final é validada verificando todas as arestas; a interface também 
 ## Arquivos
 
 - `index.html`: estrutura e controles da aplicação.
+- `sudoku.html`: versão independente, com estrutura, estilos, lógica e interface em um único arquivo.
 - `style.css`: tema escuro e layouts responsivos.
 - `sudoku.js`: geração, grafo de restrições, domínios, validação e backtracking.
 - `app.js`: interação, desenho do tabuleiro e visualização local do grafo.

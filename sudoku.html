@@ -1,0 +1,668 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#090e18">
+    <title>Sudoku — Grafo de Restrições</title>
+    <link rel="icon" href="data:,">
+    <style>
+
+:root {
+  color-scheme: dark;
+  --background: #090e18;
+  --panel: #111a28;
+  --panel-border: #202d3f;
+  --muted: #8290a4;
+  --text: #e7eef8;
+  --cyan: #45d6cf;
+  --violet: #ad91ff;
+  --orange: #ffbf69;
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  min-width: 320px;
+  background:
+    radial-gradient(ellipse at 70% -20%, #193044 0, transparent 46%),
+    var(--background);
+  color: var(--text);
+  font-family: 'DM Sans', sans-serif;
+}
+button, input { font: inherit; }
+.shell { max-width: 1320px; margin: auto; padding: 0 48px; }
+.topbar { height: 76px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #1c2837; }
+.brand { display: flex; align-items: center; gap: 11px; color: var(--text); text-decoration: none; font: 600 13px 'Space Grotesk', sans-serif; letter-spacing: .08em; }
+.brand-mark { display: grid; width: 30px; height: 30px; place-items: center; border: 1px solid #45d6cf80; border-radius: 8px; color: var(--cyan); font-size: 17px; }
+.brand-light, .live-label { color: var(--muted); font-weight: 400; }
+.live-label, .eyebrow, .stat-caption, .range-ends, .step-index, .status-pill, .footer { font-family: 'DM Mono', monospace; letter-spacing: .09em; }
+.live-label { display: flex; align-items: center; gap: 9px; font-size: 10px; }
+.live-dot, .status-pill i { width: 7px; height: 7px; display: inline-block; border-radius: 50%; background: var(--cyan); box-shadow: 0 0 12px #45d6cf99; }
+.intro { min-height: 225px; padding: 38px 0 30px; display: flex; align-items: center; justify-content: space-between; }
+.eyebrow { color: var(--cyan); font-size: 10px; margin: 0 0 14px; }
+h1 { margin: 0; font: 600 clamp(38px, 5vw, 58px)/.98 'Space Grotesk', sans-serif; letter-spacing: -.055em; }
+h1 span { color: #97a8bb; }
+.intro-copy { color: #a3afbf; max-width: 480px; line-height: 1.65; font-size: 14px; margin: 17px 0 0; }
+.intro-stat { min-width: 235px; display: grid; grid-template-columns: auto 1fr; gap: 2px 13px; align-items: baseline; padding-left: 35px; border-left: 1px solid #293648; }
+.stat-number { font: 500 25px 'Space Grotesk', sans-serif; color: var(--cyan); }
+.stat-caption { color: var(--muted); font-size: 9px; }
+.stat-divider { grid-column: 1/-1; height: 1px; background: #263345; margin: 8px 0; }
+.workspace { display: grid; grid-template-columns: minmax(190px, 220px) minmax(330px, 1fr) minmax(210px, 245px); gap: 18px; align-items: start; }
+.panel { background: linear-gradient(145deg, #121c2a, #101824); border: 1px solid var(--panel-border); border-radius: 12px; }
+.control-panel { padding: 19px 16px; }
+.panel-heading { display: flex; align-items: center; gap: 9px; margin-bottom: 20px; }
+.panel-heading h2 { font: 500 14px 'Space Grotesk', sans-serif; margin: 0; }
+.step-index { color: #64758c; font-size: 9px; }
+.range-label { display: flex; justify-content: space-between; font-size: 12px; color: #bdc9d8; margin-bottom: 13px; }
+.range-label output { font: 500 13px 'DM Mono', monospace; color: var(--cyan); }
+input[type=range] { width: 100%; accent-color: var(--cyan); height: 4px; cursor: pointer; }
+.range-ends { display: flex; justify-content: space-between; color: #65748a; font-size: 8px; margin: 7px 0 22px; }
+.button { width: 100%; min-height: 39px; border-radius: 7px; font-size: 11px; cursor: pointer; transition: .18s ease; }
+.button:disabled { opacity: .48; cursor: wait; }
+.button-primary { background: var(--cyan); border: 1px solid var(--cyan); color: #071516; font-weight: 700; }
+.button-primary:hover:not(:disabled) { background: #69e4dd; box-shadow: 0 0 19px #45d6cf2b; }
+.button-secondary { margin-top: 9px; background: #1a2737; border: 1px solid #34465c; color: var(--text); }
+.button-secondary:hover:not(:disabled) { border-color: var(--cyan); color: var(--cyan); }
+.button-quiet { margin-top: 7px; background: transparent; border: 1px solid transparent; color: var(--muted); }
+.button-quiet:hover { color: var(--text); }
+.legend { display: grid; gap: 12px; border-top: 1px solid #263345; margin-top: 17px; padding-top: 17px; color: #aab6c6; font-size: 10px; }
+.legend span { display: flex; align-items: center; gap: 9px; }
+.legend-dot { width: 8px; height: 8px; border-radius: 3px; }
+.given-dot { background: var(--cyan); }
+.solved-dot { background: var(--violet); }
+.selected-dot { border: 1px solid var(--orange); }
+.keyboard-hint { color: #738197; font-size: 10px; line-height: 1.65; margin: 17px 0 0; }
+kbd { border: 1px solid #3c4b60; border-radius: 3px; padding: 1px 4px; color: #b9c5d5; }
+.board-panel { padding: 19px; }
+.board-heading { justify-content: space-between; margin-bottom: 17px; }
+.board-heading > div { display: flex; align-items: center; gap: 9px; }
+.status-pill { display: inline-flex; align-items: center; gap: 7px; padding: 6px 8px; color: var(--cyan); background: #45d6cf12; border: 1px solid #45d6cf2c; border-radius: 20px; font-size: 8px; }
+.status-pill.error { color: #ff8585; background: #ff626212; border-color: #ff626244; }
+.status-pill.error i { background: #ff7777; box-shadow: 0 0 12px #ff777799; }
+.status-pill.solved { color: var(--violet); background: #ad91ff12; border-color: #ad91ff38; }
+.status-pill.solved i { background: var(--violet); box-shadow: 0 0 12px #ad91ff99; }
+.sudoku-board { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); aspect-ratio: 1; width: 100%; border: 2px solid #7e94aa; border-radius: 5px; overflow: hidden; background: #0c1420; }
+.cell { display: grid; place-items: center; min-width: 0; padding: 0; background: #101a28; border: 0; border-right: 1px solid #273547; border-bottom: 1px solid #273547; color: #c5d1df; font: 500 clamp(12px, 2.2vw, 21px) 'DM Mono', monospace; cursor: pointer; position: relative; }
+.cell:nth-child(3n):not(:nth-child(9n)) { border-right: 2px solid #60748a; }
+.cell:nth-child(n+19):nth-child(-n+27), .cell:nth-child(n+46):nth-child(-n+54) { border-bottom: 2px solid #60748a; }
+.cell:hover:not(.given) { background: #1a2a3b; }
+.cell.given { color: var(--cyan); font-weight: 500; background: #14232d; }
+.cell.solved { color: var(--violet); }
+.cell.selected { z-index: 1; outline: 2px solid var(--orange); outline-offset: -2px; background: #382d20; }
+.cell.peer { background: #16283a; }
+.cell.conflict { color: #ff8585 !important; background: #401d2a !important; }
+.board-footer { display: flex; justify-content: space-between; gap: 12px; margin-top: 14px; color: #77869a; font-size: 9px; }
+#board-message { text-align: right; }
+.insight-panel { display: grid; gap: 14px; }
+.graph-panel, .stats-panel { padding: 17px 15px; }
+.graph-panel .panel-heading, .stats-panel .panel-heading { margin-bottom: 12px; }
+.section-copy { font-size: 10px; line-height: 1.6; color: var(--muted); margin: 0; }
+#graph-view { display: block; width: 100%; height: auto; margin: 8px auto 0; }
+.graph-edge { stroke: #34445a; stroke-width: 1; }
+.graph-node { fill: #1c2a3c; stroke: #657b93; stroke-width: 1; }
+.graph-node.active { fill: var(--orange); stroke: #ffe0ad; }
+.graph-caption { color: var(--cyan); text-align: center; font: 9px 'DM Mono', monospace; margin: 0; }
+.stats-list { display: grid; gap: 0; margin: 0; }
+.stats-list div { display: flex; align-items: baseline; justify-content: space-between; border-bottom: 1px solid #233143; padding: 9px 0; }
+.stats-list div:last-child { border-bottom: 0; padding-bottom: 1px; }
+.stats-list dt { color: var(--muted); font-size: 10px; }
+.stats-list dd { color: #dce5ef; margin: 0; font: 11px 'DM Mono', monospace; }
+.footer { text-align: center; color: #69798f; font-size: 9px; padding: 26px 0; }
+.footer span { color: var(--cyan); }
+
+@media (min-width: 1100px) {
+  .board-panel { padding: 20px 22px; }
+}
+@media (max-width: 960px) {
+  .shell { padding: 0 25px; }
+  .workspace { grid-template-columns: minmax(175px, 210px) minmax(310px, 1fr); }
+  .insight-panel { grid-column: 1/-1; grid-template-columns: 1fr 1fr; }
+  .graph-panel { display: grid; grid-template-columns: 1fr 160px; align-items: start; }
+  .graph-panel .panel-heading, .graph-panel .section-copy { grid-column: 1; }
+  #graph-view { grid-column: 2; grid-row: 1/4; width: 160px; }
+  .graph-caption { grid-column: 1; }
+}
+@media (max-width: 620px) {
+  .shell { padding: 0 14px; }
+  .topbar { height: 61px; }
+  .brand { font-size: 11px; }
+  .live-label { font-size: 7px; }
+  .intro { min-height: auto; padding: 28px 0 23px; }
+  h1 { font-size: 43px; }
+  .intro-copy { font-size: 12px; max-width: 370px; }
+  .intro-stat { display: none; }
+  .workspace { grid-template-columns: 1fr; gap: 12px; }
+  .board-panel { grid-row: 1; padding: 14px; }
+  .sudoku-board { max-width: 470px; margin: auto; }
+  .cell { font-size: clamp(13px, 4vw, 20px); }
+  .control-panel { grid-row: 2; display: grid; grid-template-columns: 1fr 1fr; column-gap: 12px; }
+  .control-panel .panel-heading, .range-label, #clue-count, .range-ends, .legend, .keyboard-hint { grid-column: 1/-1; }
+  .control-panel .panel-heading { margin-bottom: 15px; }
+  .range-ends { margin-bottom: 8px; }
+  .button-primary, .button-secondary { margin-top: 0; }
+  .button-quiet { grid-column: 1/-1; }
+  .legend { grid-template-columns: 1fr 1fr; }
+  .keyboard-hint { margin-top: 8px; }
+  .insight-panel { grid-column: auto; grid-template-columns: 1fr; }
+  .graph-panel { grid-template-columns: 1fr 145px; }
+  #graph-view { width: 145px; }
+  .board-footer { flex-wrap: wrap; }
+  #board-message { text-align: left; }
+  .footer { line-height: 1.8; font-size: 8px; }
+}
+@media (max-width: 380px) {
+  .live-label { display: none; }
+  .control-panel { display: block; }
+  .control-panel .panel-heading { margin-bottom: 17px; }
+  .button-primary { margin-bottom: 8px; }
+  .cell { font-size: 12px; }
+}
+    </style>
+
+  </head>
+  <body>
+    <main class="shell">
+      <header class="topbar">
+        <a class="brand" href="#" aria-label="Sudoku Graph Lab, início">
+          <span class="brand-mark" aria-hidden="true">S</span>
+          <span>SUDOKU<span class="brand-light"> / GRAPH LAB</span></span>
+        </a>
+        <span class="live-label"><span class="live-dot"></span> LABORATÓRIO DE COLORAÇÃO</span>
+      </header>
+
+      <section class="intro">
+        <div>
+          <p class="eyebrow">TEORIA DOS GRAFOS · CSP</p>
+          <h1>Um tabuleiro.<br><span>81 vértices.</span></h1>
+          <p class="intro-copy">Explore o Sudoku como um grafo de restrições. Cada célula é um vértice; cada regra, uma aresta.</p>
+        </div>
+        <div class="intro-stat" aria-label="81 vértices e 20 vizinhos por célula">
+          <span class="stat-number">81</span><span class="stat-caption">VÉRTICES</span>
+          <span class="stat-divider"></span>
+          <span class="stat-number">20</span><span class="stat-caption">VIZINHOS / VÉRTICE</span>
+        </div>
+      </section>
+
+      <section class="workspace" aria-label="Laboratório de Sudoku">
+        <aside class="control-panel panel">
+          <div class="panel-heading"><span class="step-index">01</span><h2>Configuração</h2></div>
+          <label class="range-label" for="clue-count"><span>Pistas iniciais</span><output id="clue-output" for="clue-count">40</output></label>
+          <input id="clue-count" type="range" min="17" max="81" value="40">
+          <div class="range-ends"><span>17 · MÍNIMO</span><span>81 · COMPLETO</span></div>
+          <button class="button button-primary" id="generate-button" type="button"><span aria-hidden="true">↻</span> Gerar novo Sudoku</button>
+          <button class="button button-secondary" id="solve-button" type="button"><span aria-hidden="true">▶</span> Resolver por coloração</button>
+          <button class="button button-quiet" id="reset-button" type="button">Reiniciar simulação</button>
+          <div class="legend">
+            <span><i class="legend-dot given-dot"></i>Pista original</span>
+            <span><i class="legend-dot solved-dot"></i>Valor calculado</span>
+            <span><i class="legend-dot selected-dot"></i>Vértice selecionado</span>
+          </div>
+          <p class="keyboard-hint">Dica: selecione uma célula vazia e digite <kbd>1</kbd>–<kbd>9</kbd> para jogar manualmente.</p>
+        </aside>
+
+        <section class="board-panel panel" aria-labelledby="board-title">
+          <div class="panel-heading board-heading">
+            <div><span class="step-index">02</span><h2 id="board-title">Tabuleiro</h2></div>
+            <span class="status-pill" id="status-pill"><i></i><span id="status-text">PRONTO</span></span>
+          </div>
+          <div id="sudoku-board" class="sudoku-board" role="grid" aria-label="Tabuleiro de Sudoku 9 por 9"></div>
+          <div class="board-footer"><span id="clue-summary">40 pistas originais</span><span id="board-message" role="status">Selecione uma célula para inspecionar seu vértice.</span></div>
+        </section>
+
+        <aside class="insight-panel">
+          <section class="panel graph-panel">
+            <div class="panel-heading"><span class="step-index">03</span><h2>Grafo local</h2></div>
+            <p class="section-copy">Arestas entre a célula selecionada e seus vizinhos de linha, coluna ou bloco.</p>
+            <svg id="graph-view" viewBox="0 0 220 180" role="img" aria-label="Grafo de vizinhança da célula selecionada"></svg>
+            <p class="graph-caption" id="graph-caption">Selecione qualquer vértice.</p>
+          </section>
+          <section class="panel stats-panel">
+            <div class="panel-heading"><span class="step-index">04</span><h2>Estatísticas</h2></div>
+            <dl class="stats-list">
+              <div><dt>Tentativas</dt><dd id="attempt-count">0</dd></div>
+              <div><dt>Retrocessos</dt><dd id="backtrack-count">0</dd></div>
+              <div><dt>Coloridos</dt><dd id="colored-count">0 / 81</dd></div>
+              <div><dt>Tempo</dt><dd id="elapsed-time">—</dd></div>
+              <div><dt>Conflitos</dt><dd id="conflict-count">0</dd></div>
+            </dl>
+          </section>
+        </aside>
+      </section>
+      <footer class="footer">MRV · GRAU · FORWARD CHECKING <span>—</span> CADA COR É UM VALOR DE 1 A 9</footer>
+    </main>
+  <script>
+(function (root) {
+  'use strict';
+
+  const SIZE = 9;
+  const CELL_COUNT = SIZE * SIZE;
+  const ALL_VALUES = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+
+  function shuffled(values, random = Math.random) {
+    const result = values.slice();
+    for (let i = result.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(random() * (i + 1));
+      [result[i], result[j]] = [result[j], result[i]];
+    }
+    return result;
+  }
+
+  function shuffledGroupOrder(random = Math.random) {
+    const groups = shuffled([0, 1, 2], random);
+    return groups.flatMap((group) => shuffled([0, 1, 2], random).map((offset) => group * 3 + offset));
+  }
+
+  function generateSolution(random = Math.random) {
+    const rows = shuffledGroupOrder(random);
+    const columns = shuffledGroupOrder(random);
+    const values = shuffled(ALL_VALUES, random);
+    const baseValue = (row, column) => (row * 3 + Math.floor(row / 3) + column) % SIZE;
+    return rows.map((row) => columns.map((column) => values[baseValue(row, column)]));
+  }
+
+  function generatePuzzle(clueCount, random = Math.random) {
+    const count = Number(clueCount);
+    if (!Number.isInteger(count) || count < 17 || count > CELL_COUNT) {
+      throw new RangeError('A quantidade de pistas deve estar entre 17 e 81.');
+    }
+    const solution = generateSolution(random);
+    const puzzle = solution.map((row) => row.slice());
+    const positions = shuffled(Array.from({ length: CELL_COUNT }, (_, index) => index), random);
+    const givens = new Set(positions.slice(0, count));
+    for (let index = 0; index < CELL_COUNT; index += 1) {
+      if (!givens.has(index)) puzzle[Math.floor(index / SIZE)][index % SIZE] = 0;
+    }
+    return { puzzle, solution, givens };
+  }
+
+  function buildGraph() {
+    return Array.from({ length: CELL_COUNT }, (_, vertex) => {
+      const row = Math.floor(vertex / SIZE);
+      const column = vertex % SIZE;
+      const neighbors = new Set();
+      for (let index = 0; index < SIZE; index += 1) {
+        neighbors.add(row * SIZE + index);
+        neighbors.add(index * SIZE + column);
+      }
+      const firstRow = Math.floor(row / 3) * 3;
+      const firstColumn = Math.floor(column / 3) * 3;
+      for (let r = firstRow; r < firstRow + 3; r += 1) {
+        for (let c = firstColumn; c < firstColumn + 3; c += 1) neighbors.add(r * SIZE + c);
+      }
+      neighbors.delete(vertex);
+      return [...neighbors];
+    });
+  }
+
+  const GRAPH = buildGraph();
+
+  function flatten(board) {
+    if (!Array.isArray(board) || board.length !== SIZE ||
+        board.some((row) => !Array.isArray(row) || row.length !== SIZE)) {
+      throw new TypeError('O tabuleiro deve possuir 9 linhas e 9 colunas.');
+    }
+    const values = board.flat();
+    if (values.some((value) => !Number.isInteger(value) || value < 0 || value > 9)) {
+      throw new RangeError('Cada célula deve conter um inteiro entre 0 e 9.');
+    }
+    return values;
+  }
+
+  function findConflicts(board) {
+    const values = flatten(board);
+    const conflicts = new Set();
+    values.forEach((value, vertex) => {
+      if (value === 0) return;
+      for (const neighbor of GRAPH[vertex]) {
+        if (neighbor > vertex && values[neighbor] === value) {
+          conflicts.add(vertex);
+          conflicts.add(neighbor);
+        }
+      }
+    });
+    return conflicts;
+  }
+
+  function isSolved(board) {
+    return flatten(board).every((value) => value !== 0) && findConflicts(board).size === 0;
+  }
+
+  function availableColors(board, vertex) {
+    if (!Number.isInteger(vertex) || vertex < 0 || vertex >= CELL_COUNT) {
+      throw new RangeError('O vértice deve estar entre 0 e 80.');
+    }
+    const values = flatten(board);
+    if (values[vertex] !== 0) return [];
+    const unavailable = new Set(GRAPH[vertex].map((neighbor) => values[neighbor]).filter(Boolean));
+    return ALL_VALUES.filter((color) => !unavailable.has(color));
+  }
+
+  function solve(board) {
+    const values = flatten(board);
+    const original = values.slice();
+    const metrics = { attempts: 0, backtracks: 0 };
+    if (findConflicts(board).size > 0) return { solution: null, ...metrics };
+
+    const domains = values.map((value) => value ? [value] : ALL_VALUES.slice());
+    for (let vertex = 0; vertex < CELL_COUNT; vertex += 1) {
+      if (values[vertex] === 0) continue;
+      for (const neighbor of GRAPH[vertex]) {
+        if (values[neighbor] === 0) {
+          domains[neighbor] = domains[neighbor].filter((candidate) => candidate !== values[vertex]);
+          if (domains[neighbor].length === 0) return { solution: null, ...metrics };
+        }
+      }
+    }
+    let remaining = values.reduce((total, value) => total + (value === 0 ? 1 : 0), 0);
+    const path = [];
+    let coloringOrder = [];
+
+    function search() {
+      if (remaining === 0) {
+        coloringOrder = path.slice();
+        return true;
+      }
+
+      let selected = -1;
+      let selectedDomain = null;
+      let selectedDegree = -1;
+      for (let vertex = 0; vertex < CELL_COUNT; vertex += 1) {
+        if (values[vertex] !== 0) continue;
+        const domain = domains[vertex];
+        let degree = 0;
+        for (const neighbor of GRAPH[vertex]) if (values[neighbor] === 0) degree += 1;
+        if (selected === -1 || domain.length < selectedDomain.length ||
+            (domain.length === selectedDomain.length && degree > selectedDegree)) {
+          selected = vertex;
+          selectedDomain = domain;
+          selectedDegree = degree;
+        }
+      }
+      if (selected === -1 || selectedDomain.length === 0) return false;
+
+      for (const color of selectedDomain.slice()) {
+        metrics.attempts += 1;
+        values[selected] = color;
+        remaining -= 1;
+        const changed = [];
+        let consistent = true;
+        for (const neighbor of GRAPH[selected]) {
+          if (values[neighbor] !== 0 || !domains[neighbor].includes(color)) continue;
+          const previous = domains[neighbor];
+          const updated = previous.filter((candidate) => candidate !== color);
+          changed.push([neighbor, previous]);
+          domains[neighbor] = updated;
+          if (updated.length === 0) consistent = false;
+        }
+        path.push(selected);
+        if (consistent && search()) return true;
+        path.pop();
+        for (let index = changed.length - 1; index >= 0; index -= 1) {
+          const [neighbor, previous] = changed[index];
+          domains[neighbor] = previous;
+        }
+        values[selected] = 0;
+        remaining += 1;
+        metrics.backtracks += 1;
+      }
+      return false;
+    }
+
+    if (!search()) return { solution: null, ...metrics };
+    for (let index = 0; index < CELL_COUNT; index += 1) {
+      if (original[index] && values[index] !== original[index]) {
+        return { solution: null, ...metrics };
+      }
+    }
+    const solution = Array.from({ length: SIZE }, (_, row) => values.slice(row * SIZE, (row + 1) * SIZE));
+    return { solution, coloringOrder, ...metrics };
+  }
+
+  const api = { SIZE, CELL_COUNT, GRAPH, buildGraph, generatePuzzle, generateSolution, availableColors, findConflicts, isSolved, solve };
+  root.Sudoku = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+}(typeof globalThis !== 'undefined' ? globalThis : this));
+
+  </script>
+  <script>
+(function () {
+  'use strict';
+
+  const boardElement = document.getElementById('sudoku-board');
+  const clueSlider = document.getElementById('clue-count');
+  const clueOutput = document.getElementById('clue-output');
+  const generateButton = document.getElementById('generate-button');
+  const solveButton = document.getElementById('solve-button');
+  const resetButton = document.getElementById('reset-button');
+  const graphView = document.getElementById('graph-view');
+  const cells = [];
+  let puzzle;
+  let givens;
+  let selected = null;
+  let busy = false;
+
+  function setText(id, value) {
+    document.getElementById(id).textContent = value;
+  }
+
+  function setStatus(label, state = '') {
+    const pill = document.getElementById('status-pill');
+    pill.className = `status-pill ${state}`.trim();
+    setText('status-text', label);
+  }
+
+  function setBusy(value) {
+    busy = value;
+    generateButton.disabled = value;
+    solveButton.disabled = value;
+    resetButton.disabled = value;
+  }
+
+  function currentBoard() {
+    return Array.from({ length: 9 }, (_, row) =>
+      Array.from({ length: 9 }, (_, column) => Number(cells[row * 9 + column].dataset.value) || 0));
+  }
+
+  function renderBoard() {
+    const board = currentBoard();
+    const conflicts = Sudoku.findConflicts(board);
+    cells.forEach((cell, index) => {
+      const value = board[Math.floor(index / 9)][index % 9];
+      cell.textContent = value || '';
+      cell.classList.toggle('conflict', conflicts.has(index));
+      cell.classList.toggle('selected', selected === index);
+      cell.classList.toggle('peer', selected !== null && Sudoku.GRAPH[selected].includes(index));
+      cell.setAttribute('aria-label', `Linha ${Math.floor(index / 9) + 1}, coluna ${index % 9 + 1}: ${value || 'vazia'}${givens.has(index) ? ', pista original' : ''}`);
+      cell.dataset.value = value || '';
+    });
+    setText('conflict-count', String(conflicts.size));
+    setText('colored-count', `${board.flat().filter(Boolean).length} / 81`);
+    setText('clue-summary', `${givens.size} pistas originais`);
+    setStatus(conflicts.size ? 'CONFLITO' : (Sudoku.isSolved(board) ? 'CONCLUÍDO' : 'PRONTO'),
+      conflicts.size ? 'error' : (Sudoku.isSolved(board) ? 'solved' : ''));
+  }
+
+  function updateGraph() {
+    const namespace = 'http://www.w3.org/2000/svg';
+    graphView.replaceChildren();
+    if (selected === null) {
+      setText('graph-caption', 'Selecione qualquer vértice.');
+      return;
+    }
+    const neighbors = Sudoku.GRAPH[selected];
+    const points = neighbors.map((vertex, index) => {
+      const angle = (2 * Math.PI * index / neighbors.length) - Math.PI / 2;
+      return { vertex, x: 110 + 66 * Math.cos(angle), y: 88 + 66 * Math.sin(angle) };
+    });
+    points.forEach(({ x, y }) => {
+      const edge = document.createElementNS(namespace, 'line');
+      edge.setAttribute('x1', '110');
+      edge.setAttribute('y1', '88');
+      edge.setAttribute('x2', String(x));
+      edge.setAttribute('y2', String(y));
+      edge.setAttribute('class', 'graph-edge');
+      graphView.append(edge);
+    });
+    points.forEach(({ x, y, vertex }) => {
+      const node = document.createElementNS(namespace, 'circle');
+      node.setAttribute('cx', String(x));
+      node.setAttribute('cy', String(y));
+      node.setAttribute('r', '3.2');
+      node.setAttribute('class', 'graph-node');
+      node.setAttribute('aria-label', `Vértice ${vertex + 1}`);
+      graphView.append(node);
+    });
+    const center = document.createElementNS(namespace, 'circle');
+    center.setAttribute('cx', '110');
+    center.setAttribute('cy', '88');
+    center.setAttribute('r', '9');
+    center.setAttribute('class', 'graph-node active');
+    graphView.append(center);
+    setText('graph-caption', `V${selected + 1} · ${neighbors.length} arestas`);
+  }
+
+  function selectCell(index) {
+    selected = index;
+    renderBoard();
+    updateGraph();
+    const value = Number(cells[index].dataset.value) || 0;
+    const colors = value ? [] : Sudoku.availableColors(currentBoard(), index);
+    setText('board-message', value ? `Vértice ${index + 1}: cor ${value}.` :
+      `Vértice ${index + 1}: cores disponíveis ${colors.join(', ') || 'nenhuma'}; ${Sudoku.GRAPH[index].length} vizinhos.`);
+  }
+
+  function setCellValue(index, value) {
+    if (givens.has(index) || busy) return;
+    const cell = cells[index];
+    cell.dataset.value = value ? String(value) : '';
+    cell.classList.remove('solved');
+    renderBoard();
+    if (Sudoku.findConflicts(currentBoard()).size) {
+      setText('board-message', 'Jogada em conflito: revise linha, coluna ou bloco.');
+    } else {
+      setText('board-message', value ? 'Jogada válida até o momento.' : 'Célula limpa.');
+    }
+  }
+
+  function initializeBoard() {
+    const generated = Sudoku.generatePuzzle(Number(clueSlider.value));
+    puzzle = generated.puzzle.map((row) => row.slice());
+    givens = generated.givens;
+    selected = null;
+    boardElement.replaceChildren();
+    cells.length = 0;
+    for (let index = 0; index < 81; index += 1) {
+      const cell = document.createElement('button');
+      const row = Math.floor(index / 9);
+      const column = index % 9;
+      cell.type = 'button';
+      cell.className = 'cell';
+      cell.setAttribute('role', 'gridcell');
+      cell.dataset.value = puzzle[row][column] || '';
+      if (givens.has(index)) cell.classList.add('given');
+      cell.addEventListener('click', () => selectCell(index));
+      cell.addEventListener('keydown', (event) => {
+        if (/^[1-9]$/.test(event.key)) {
+          event.preventDefault();
+          event.stopPropagation();
+          selectCell(index);
+          setCellValue(index, Number(event.key));
+        } else if (event.key === 'Backspace' || event.key === 'Delete' || event.key === '0') {
+          event.preventDefault();
+          event.stopPropagation();
+          selectCell(index);
+          setCellValue(index, 0);
+        }
+      });
+      boardElement.append(cell);
+      cells.push(cell);
+    }
+    setText('attempt-count', '0');
+    setText('backtrack-count', '0');
+    setText('elapsed-time', '—');
+    setText('board-message', 'Selecione uma célula para inspecionar seu vértice.');
+    renderBoard();
+    updateGraph();
+  }
+
+  function resetSimulation() {
+    cells.forEach((cell, index) => {
+      const row = Math.floor(index / 9);
+      const column = index % 9;
+      cell.dataset.value = puzzle[row][column] || '';
+      cell.classList.toggle('given', givens.has(index));
+      cell.classList.remove('solved', 'conflict');
+    });
+    setText('attempt-count', '0');
+    setText('backtrack-count', '0');
+    setText('elapsed-time', '—');
+    setText('board-message', 'Tabuleiro restaurado às pistas originais.');
+    renderBoard();
+  }
+
+  function solveBoard() {
+    const board = currentBoard();
+    if (Sudoku.findConflicts(board).size) {
+      setText('board-message', 'Corrija os conflitos antes de iniciar a resolução.');
+      setStatus('CONFLITO', 'error');
+      return;
+    }
+    setBusy(true);
+    setStatus('COLORINDO');
+    setText('board-message', 'MRV seleciona um vértice; grau desempata e forward checking propaga domínios.');
+    const start = performance.now();
+    window.setTimeout(() => {
+      const result = Sudoku.solve(board);
+      const elapsed = performance.now() - start;
+      setText('attempt-count', String(result.attempts));
+      setText('backtrack-count', String(result.backtracks));
+      setText('elapsed-time', `${elapsed.toFixed(2)} ms`);
+      if (!result.solution) {
+        setBusy(false);
+        setStatus('SEM SOLUÇÃO', 'error');
+        setText('board-message', 'Este tabuleiro não possui solução válida. As pistas foram preservadas.');
+        return;
+      }
+      let step = 0;
+      const revealNextColor = () => {
+        if (step < result.coloringOrder.length) {
+          const index = result.coloringOrder[step];
+          const row = Math.floor(index / 9);
+          const column = index % 9;
+          const colors = Sudoku.availableColors(currentBoard(), index);
+          selected = index;
+          cells[index].dataset.value = String(result.solution[row][column]);
+          cells[index].classList.add('solved');
+          renderBoard();
+          updateGraph();
+          setStatus('COLORINDO');
+          setText('board-message', `Vértice ${index + 1} · opções ${colors.join(', ')} · cor ${result.solution[row][column]}.`);
+          step += 1;
+          window.setTimeout(revealNextColor, 16);
+          return;
+        }
+        renderBoard();
+        setBusy(false);
+        setStatus('CONCLUÍDO', 'solved');
+        setText('board-message', Sudoku.isSolved(currentBoard()) ? 'Solução validada: linhas, colunas e blocos sem conflitos.' : 'A solução encontrou um conflito.');
+      };
+      revealNextColor();
+    }, 20);
+  }
+
+  clueSlider.addEventListener('input', () => { clueOutput.value = clueSlider.value; });
+  generateButton.addEventListener('click', initializeBoard);
+  solveButton.addEventListener('click', solveBoard);
+  resetButton.addEventListener('click', resetSimulation);
+  document.addEventListener('keydown', (event) => {
+    if (selected === null || event.target.matches('input, textarea, select')) return;
+    if (/^[1-9]$/.test(event.key)) setCellValue(selected, Number(event.key));
+    else if (event.key === 'Backspace' || event.key === 'Delete' || event.key === '0') setCellValue(selected, 0);
+  });
+  initializeBoard();
+}());
+
+  </script>
+  </body>
+</html>
