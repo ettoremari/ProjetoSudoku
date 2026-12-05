@@ -223,6 +223,58 @@ kbd { border: 1px solid #3c4b60; border-radius: 3px; padding: 1px 4px; color: #b
 
 .graph-vertex-selected.graph-vertex-conflict .graph-node { fill: #ff667b !important; stroke: #fff0f2; }
 
+
+/* Vista simultânea: tabuleiro e grafo permanecem na mesma faixa visual. */
+@media (min-width: 761px) and (max-width: 960px) {
+  .workspace { grid-template-columns: minmax(150px, 180px) minmax(300px, 1fr) minmax(175px, 210px); gap: 12px; }
+  .control-panel { grid-column: 1; grid-row: 1; }
+  .board-panel { grid-column: 2; grid-row: 1; padding: 12px; }
+  .insight-panel { grid-column: 3; grid-row: 1; display: grid; grid-template-columns: 1fr; gap: 12px; }
+  .graph-panel { display: block; padding: 12px 10px; }
+  .stats-panel { padding: 12px 10px; }
+  #graph-view { width: 100%; max-width: 190px; margin: 8px auto 4px; }
+}
+
+@media (max-width: 760px) {
+  .workspace { grid-template-columns: minmax(0, 1.2fr) minmax(124px, .9fr); gap: 8px; align-items: start; }
+  .insight-panel { display: contents; }
+  .board-panel { grid-column: 1; grid-row: 1; padding: 8px; }
+  .graph-panel { grid-column: 2; grid-row: 1; display: block; padding: 10px 7px; }
+  .graph-panel .panel-heading { margin-bottom: 8px; }
+  .graph-panel .panel-heading h2 { font-size: 12px; }
+  .graph-panel .section-copy { font-size: 8px; line-height: 1.45; }
+  #graph-view { grid-column: auto; grid-row: auto; display: block; width: 100%; max-width: none; margin: 8px auto 4px; }
+  .graph-caption, .graph-legend { grid-column: auto; font-size: 8px; }
+  .graph-legend { font-size: 7px; }
+  .board-footer { display: grid; justify-content: stretch; gap: 5px; }
+  #board-message { text-align: left; }
+  .number-pad-wrap { margin-top: 10px; padding-top: 9px; }
+  .number-pad-label { font-size: 7px; }
+  .number-pad { gap: 4px; }
+  .number-key, .number-pad-spacer { min-height: 38px; }
+  .number-key { font-size: 14px; }
+}
+
+@media (min-width: 621px) and (max-width: 760px) {
+  .workspace { grid-template-columns: minmax(0, 1.25fr) minmax(155px, .9fr); gap: 10px; }
+  .board-panel { padding: 12px; }
+  .graph-panel { padding: 12px 9px; }
+  .control-panel { grid-column: 1 / -1; grid-row: 2; }
+  .stats-panel { grid-column: 1 / -1; grid-row: 3; }
+}
+
+@media (max-width: 620px) {
+  .shell { padding: 0 14px; }
+  .workspace { grid-template-columns: minmax(0, 1.2fr) minmax(124px, .9fr); gap: 8px; }
+  .board-panel { padding: 8px; }
+  .sudoku-board { max-width: none; margin: 0; }
+  .cell { font-size: clamp(11px, 3.5vw, 14px); }
+  .control-panel { grid-column: 1 / -1; grid-row: 2; }
+  .graph-panel { padding: 9px 6px; }
+  .stats-panel { grid-column: 1 / -1; grid-row: 3; }
+  .footer { line-height: 1.8; font-size: 8px; }
+}
+
     </style>
   </head>
   <body>
@@ -603,6 +655,11 @@ kbd { border: 1px solid #3c4b60; border-radius: 3px; padding: 1px 4px; color: #b
 
   function updateGraph() {
     const namespace = 'http://www.w3.org/2000/svg';
+    const compactGraph = window.matchMedia('(max-width: 760px)').matches;
+    const centerX = compactGraph ? 70 : 110;
+    const centerY = compactGraph ? 75 : 88;
+    const radius = compactGraph ? 53 : 67;
+    graphView.setAttribute('viewBox', compactGraph ? '0 0 140 150' : '0 0 220 180');
     graphView.replaceChildren();
     if (selected === null) {
       graphView.setAttribute('aria-label', 'Grafo local: selecione uma célula no tabuleiro.');
@@ -617,12 +674,12 @@ kbd { border: 1px solid #3c4b60; border-radius: 3px; padding: 1px 4px; color: #b
     const selectedColumn = (selected % 9) + 1;
     const points = neighbors.map((vertex, index) => {
       const angle = (2 * Math.PI * index / neighbors.length) - Math.PI / 2;
-      return { vertex, x: 110 + 67 * Math.cos(angle), y: 88 + 67 * Math.sin(angle) };
+      return { vertex, x: centerX + radius * Math.cos(angle), y: centerY + radius * Math.sin(angle) };
     });
     const edgeGroup = createSvgElement(namespace, 'g', { 'aria-hidden': 'true' });
     points.forEach(({ x, y, vertex }) => {
       edgeGroup.append(createSvgElement(namespace, 'line', {
-        x1: 110, y1: 88, x2: x, y2: y,
+        x1: centerX, y1: centerY, x2: x, y2: y,
         class: `graph-edge${board[Math.floor(vertex / 9)][vertex % 9] ? ' graph-edge-filled' : ''}`,
       }));
     });
@@ -662,7 +719,7 @@ kbd { border: 1px solid #3c4b60; border-radius: 3px; padding: 1px 4px; color: #b
     }
 
     points.forEach(({ x, y, vertex }) => addVertex(vertex, x, y));
-    addVertex(selected, 110, 88, true);
+    addVertex(selected, centerX, centerY, true);
     const filledNeighbors = neighbors.filter((vertex) => board[Math.floor(vertex / 9)][vertex % 9] !== 0).length;
     graphView.setAttribute('aria-label', `Vértice ${selected + 1}, linha ${selectedRow}, coluna ${selectedColumn}, com 20 vizinhos: ${filledNeighbors} preenchidos e ${20 - filledNeighbors} vazios.`);
     setText('graph-caption', `V${selected + 1} · L${selectedRow} C${selectedColumn} · 20 conexões · ${filledNeighbors} preenchidos`);
@@ -804,6 +861,7 @@ kbd { border: 1px solid #3c4b60; border-radius: 3px; padding: 1px 4px; color: #b
   generateButton.addEventListener('click', initializeBoard);
   solveButton.addEventListener('click', solveBoard);
   resetButton.addEventListener('click', resetSimulation);
+  window.addEventListener('resize', updateGraph);
   document.addEventListener('keydown', (event) => {
     if (selected === null || busy || event.altKey || event.ctrlKey || event.metaKey || event.isComposing) return;
     if (event.target.closest && event.target.closest('input, textarea, select, [contenteditable="true"]')) return;

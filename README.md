@@ -22,6 +22,7 @@ Depois, acesse `http://localhost:8000`. Os arquivos estáticos também podem ser
 - Selecione uma célula para inspecionar seu vértice e seus 20 vizinhos; em células vazias, a interface mostra as cores disponíveis. Selecione também qualquer vértice do grafo para sincronizar a seleção com a célula correspondente.
 - Para jogar manualmente em celular ou computador, selecione uma célula editável e use o teclado numérico virtual ou digite `1`–`9`; use `Backspace`, `Delete` ou `0` para limpar. As pistas originais ficam protegidas; conflitos em linhas, colunas e blocos são destacados.
 - O grafo local permanece sincronizado com os valores do tabuleiro: cores representam os números, células vazias são cinza e vértices em conflito ficam vermelhos. As conexões ligam o vértice selecionado a seus vizinhos.
+- Em celulares e tablets, o tabuleiro e o grafo ficam lado a lado; os controles e as estatísticas podem ser acessados abaixo.
 - Use **Resolver por coloração** para executar o algoritmo e ver os vértices coloridos progressivamente. As pistas originais não são alteradas.
 - **Reiniciar simulação** restaura o tabuleiro gerado, mantendo as pistas originais.
 

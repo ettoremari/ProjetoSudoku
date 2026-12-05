@@ -92,6 +92,11 @@
 
   function updateGraph() {
     const namespace = 'http://www.w3.org/2000/svg';
+    const compactGraph = window.matchMedia('(max-width: 760px)').matches;
+    const centerX = compactGraph ? 70 : 110;
+    const centerY = compactGraph ? 75 : 88;
+    const radius = compactGraph ? 53 : 67;
+    graphView.setAttribute('viewBox', compactGraph ? '0 0 140 150' : '0 0 220 180');
     graphView.replaceChildren();
     if (selected === null) {
       graphView.setAttribute('aria-label', 'Grafo local: selecione uma célula no tabuleiro.');
@@ -106,12 +111,12 @@
     const selectedColumn = (selected % 9) + 1;
     const points = neighbors.map((vertex, index) => {
       const angle = (2 * Math.PI * index / neighbors.length) - Math.PI / 2;
-      return { vertex, x: 110 + 67 * Math.cos(angle), y: 88 + 67 * Math.sin(angle) };
+      return { vertex, x: centerX + radius * Math.cos(angle), y: centerY + radius * Math.sin(angle) };
     });
     const edgeGroup = createSvgElement(namespace, 'g', { 'aria-hidden': 'true' });
     points.forEach(({ x, y, vertex }) => {
       edgeGroup.append(createSvgElement(namespace, 'line', {
-        x1: 110, y1: 88, x2: x, y2: y,
+        x1: centerX, y1: centerY, x2: x, y2: y,
         class: `graph-edge${board[Math.floor(vertex / 9)][vertex % 9] ? ' graph-edge-filled' : ''}`,
       }));
     });
@@ -151,7 +156,7 @@
     }
 
     points.forEach(({ x, y, vertex }) => addVertex(vertex, x, y));
-    addVertex(selected, 110, 88, true);
+    addVertex(selected, centerX, centerY, true);
     const filledNeighbors = neighbors.filter((vertex) => board[Math.floor(vertex / 9)][vertex % 9] !== 0).length;
     graphView.setAttribute('aria-label', `Vértice ${selected + 1}, linha ${selectedRow}, coluna ${selectedColumn}, com 20 vizinhos: ${filledNeighbors} preenchidos e ${20 - filledNeighbors} vazios.`);
     setText('graph-caption', `V${selected + 1} · L${selectedRow} C${selectedColumn} · 20 conexões · ${filledNeighbors} preenchidos`);
@@ -293,6 +298,7 @@
   generateButton.addEventListener('click', initializeBoard);
   solveButton.addEventListener('click', solveBoard);
   resetButton.addEventListener('click', resetSimulation);
+  window.addEventListener('resize', updateGraph);
   document.addEventListener('keydown', (event) => {
     if (selected === null || busy || event.altKey || event.ctrlKey || event.metaKey || event.isComposing) return;
     if (event.target.closest && event.target.closest('input, textarea, select, [contenteditable="true"]')) return;
