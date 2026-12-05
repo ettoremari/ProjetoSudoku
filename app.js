@@ -2,6 +2,10 @@
   'use strict';
 
   const boardElement = document.getElementById('sudoku-board');
+  const voronoiBoard = document.getElementById('voronoi-board');
+  const modeSelect = document.getElementById('game-mode');
+  const boardTitle = document.getElementById('board-title');
+  const graphCopy = document.querySelector('.graph-panel .section-copy');
   const clueSlider = document.getElementById('clue-count');
   const clueOutput = document.getElementById('clue-output');
   const generateButton = document.getElementById('generate-button');
@@ -12,8 +16,10 @@
   const eraseKey = document.getElementById('erase-key');
   const numberPadHint = document.getElementById('number-pad-hint');
   const cells = [];
+  let mode = 'classic';
   let puzzle;
   let givens;
+  let crackedPuzzle = null;
   let selected = null;
   let busy = false;
 
@@ -44,6 +50,7 @@
     generateButton.disabled = value;
     solveButton.disabled = value;
     resetButton.disabled = value;
+    modeSelect.disabled = value;
     refreshActionButtons();
   }
 
@@ -52,20 +59,50 @@
       Array.from({ length: 9 }, (_, column) => Number(cells[row * 9 + column].dataset.value) || 0));
   }
 
+  function currentGraph() {
+    return mode === 'cracked' ? crackedPuzzle.layout.graph : Sudoku.GRAPH;
+  }
+
+  function findConflicts(board) {
+    return mode === 'cracked'
+      ? CrackedSudoku.findConflicts(board, currentGraph())
+      : Sudoku.findConflicts(board);
+  }
+
+  function availableColors(board, vertex) {
+    return mode === 'cracked'
+      ? CrackedSudoku.availableColors(board, vertex, currentGraph())
+      : Sudoku.availableColors(board, vertex);
+  }
+
+  function isSolved(board) {
+    return mode === 'cracked'
+      ? CrackedSudoku.isSolved(board, currentGraph())
+      : Sudoku.isSolved(board);
+  }
+
+  function solve(board) {
+    return mode === 'cracked'
+      ? CrackedSudoku.solve(board, currentGraph())
+      : Sudoku.solve(board);
+  }
+
   function cellLabel(index, value = Number(cells[index].dataset.value) || 0) {
-    const row = Math.floor(index / 9) + 1;
-    const column = (index % 9) + 1;
     const origin = givens.has(index) ? ', pista original' : (cells[index].classList.contains('solved') ? ', calculado pelo solucionador' : '');
     const conflict = cells[index].classList.contains('conflict') ? ', em conflito com um vizinho' : '';
+    if (mode === 'cracked') return `Célula Voronoi ${index + 1}: ${value || 'vazia'}${origin}${conflict}`;
+    const row = Math.floor(index / 9) + 1;
+    const column = (index % 9) + 1;
     return `Vértice ${index + 1}, linha ${row}, coluna ${column}: ${value || 'vazio'}${origin}${conflict}`;
   }
 
   function renderBoard() {
     const board = currentBoard();
-    const conflicts = Sudoku.findConflicts(board);
+    const conflicts = findConflicts(board);
+    const graph = currentGraph();
     cells.forEach((cell, index) => {
       const value = board[Math.floor(index / 9)][index % 9];
-      const isPeer = selected !== null && Sudoku.GRAPH[selected].includes(index);
+      const isPeer = selected !== null && graph[selected].includes(index);
       cell.textContent = value || '';
       cell.classList.toggle('conflict', conflicts.has(index));
       cell.classList.toggle('selected', selected === index);
@@ -79,8 +116,10 @@
     setText('conflict-count', String(conflicts.size));
     setText('colored-count', `${board.flat().filter(Boolean).length} / 81`);
     setText('clue-summary', `${givens.size} pistas originais`);
-    setStatus(conflicts.size ? 'CONFLITO' : (Sudoku.isSolved(board) ? 'CONCLUÍDO' : 'PRONTO'),
-      conflicts.size ? 'error' : (Sudoku.isSolved(board) ? 'solved' : ''));
+    const solved = isSolved(board);
+    setStatus(conflicts.size ? 'CONFLITO' : (solved ? 'CONCLUÍDO' : 'PRONTO'),
+      conflicts.size ? 'error' : (solved ? 'solved' : ''));
+    if (mode === 'cracked') renderVoronoi(board, conflicts);
     refreshActionButtons();
   }
 
@@ -88,6 +127,74 @@
     const element = document.createElementNS(namespace, tag);
     Object.entries(attributes).forEach(([name, value]) => element.setAttribute(name, String(value)));
     return element;
+  }
+
+  function renderVoronoi(board, conflicts) {
+    const namespace = 'http://www.w3.org/2000/svg';
+    const layout = crackedPuzzle.layout;
+    voronoiBoard.setAttribute('viewBox', `0 0 ${layout.width} ${layout.height}`);
+    voronoiBoard.replaceChildren();
+    layout.cells.forEach((cellData, index) => {
+      const value = board[Math.floor(index / 9)][index % 9];
+      const group = createSvgElement(namespace, 'g', {
+        class: `voronoi-cell${givens.has(index) ? ' given' : ''}${cells[index].classList.contains('solved') ? ' solved' : ''}${selected === index ? ' selected' : ''}${selected !== null && currentGraph()[selected].includes(index) ? ' peer' : ''}${conflicts.has(index) ? ' conflict' : ''}`,
+        tabindex: 0,
+        role: 'gridcell',
+        'aria-selected': selected === index,
+        'aria-label': cellLabel(index, value),
+        'data-vertex': index,
+      });
+      group.append(createSvgElement(namespace, 'polygon', {
+        points: cellData.polygon.map((point) => `${point.x},${point.y}`).join(' '),
+        class: 'voronoi-cell-shape',
+      }));
+      group.addEventListener('click', () => selectCell(index));
+      group.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          selectCell(index);
+        }
+      });
+      voronoiBoard.append(group);
+    });
+
+    layout.runs.forEach((run, runIndex) => {
+      const points = run.map((vertex) => {
+        const { x, y } = layout.cells[vertex].centroid;
+        return `${x},${y}`;
+      }).join(' ');
+      voronoiBoard.append(createSvgElement(namespace, 'polyline', {
+        points,
+        class: 'voronoi-run',
+        stroke: `hsl(${(runIndex * 137.508) % 360} 72% 63%)`,
+        'aria-hidden': 'true',
+      }));
+    });
+
+    layout.cells.forEach((cellData, index) => {
+      cellData.neighborsBySide.forEach((neighbor, side) => {
+        if (neighbor === null || neighbor < index || cellData.groupId === layout.cells[neighbor].groupId) return;
+        const start = cellData.polygon[side];
+        const end = cellData.polygon[(side + 1) % cellData.polygon.length];
+        voronoiBoard.append(createSvgElement(namespace, 'line', {
+          x1: start.x, y1: start.y, x2: end.x, y2: end.y,
+          class: 'voronoi-group-edge',
+        }));
+      });
+    });
+
+    layout.cells.forEach((cellData, index) => {
+      const value = board[Math.floor(index / 9)][index % 9];
+      if (!value) return;
+      const label = createSvgElement(namespace, 'text', {
+        x: cellData.centroid.x,
+        y: cellData.centroid.y,
+        class: `voronoi-cell-value${givens.has(index) ? ' given' : (cells[index].classList.contains('solved') ? ' solved' : '')}`,
+        'aria-hidden': 'true',
+      });
+      label.textContent = String(value);
+      voronoiBoard.append(label);
+    });
   }
 
   function updateGraph() {
@@ -105,8 +212,8 @@
     }
 
     const board = currentBoard();
-    const conflicts = Sudoku.findConflicts(board);
-    const neighbors = Sudoku.GRAPH[selected];
+    const conflicts = findConflicts(board);
+    const neighbors = currentGraph()[selected];
     const selectedRow = Math.floor(selected / 9) + 1;
     const selectedColumn = (selected % 9) + 1;
     const points = neighbors.map((vertex, index) => {
@@ -158,17 +265,20 @@
     points.forEach(({ x, y, vertex }) => addVertex(vertex, x, y));
     addVertex(selected, centerX, centerY, true);
     const filledNeighbors = neighbors.filter((vertex) => board[Math.floor(vertex / 9)][vertex % 9] !== 0).length;
-    graphView.setAttribute('aria-label', `Vértice ${selected + 1}, linha ${selectedRow}, coluna ${selectedColumn}, com 20 vizinhos: ${filledNeighbors} preenchidos e ${20 - filledNeighbors} vazios.`);
-    setText('graph-caption', `V${selected + 1} · L${selectedRow} C${selectedColumn} · 20 conexões · ${filledNeighbors} preenchidos`);
+    const location = mode === 'cracked' ? `Célula Voronoi ${selected + 1}` : `V${selected + 1} · L${selectedRow} C${selectedColumn}`;
+    graphView.setAttribute('aria-label', `${location}, com ${neighbors.length} vizinhos: ${filledNeighbors} preenchidos e ${neighbors.length - filledNeighbors} vazios.`);
+    setText('graph-caption', `${location} · ${neighbors.length} conexões · ${filledNeighbors} preenchidos`);
   }
 
   function describeSelection(index, value, board) {
     const row = Math.floor(index / 9) + 1;
     const column = (index % 9) + 1;
-    const filledNeighbors = Sudoku.GRAPH[index].filter((vertex) => board[Math.floor(vertex / 9)][vertex % 9] !== 0).length;
-    if (value) return `V${index + 1} (L${row}, C${column}) · cor ${value} · ${filledNeighbors}/20 vizinhos preenchidos.`;
-    const colors = Sudoku.availableColors(board, index);
-    return `V${index + 1} (L${row}, C${column}) · cores disponíveis: ${colors.join(', ') || 'nenhuma'} · ${filledNeighbors}/20 vizinhos preenchidos.`;
+    const neighbors = currentGraph()[index];
+    const filledNeighbors = neighbors.filter((vertex) => board[Math.floor(vertex / 9)][vertex % 9] !== 0).length;
+    const location = mode === 'cracked' ? `Célula Voronoi ${index + 1}` : `V${index + 1} (L${row}, C${column})`;
+    if (value) return `${location} · cor ${value} · ${filledNeighbors}/${neighbors.length} vizinhos preenchidos.`;
+    const colors = availableColors(board, index);
+    return `${location} · cores disponíveis: ${colors.join(', ') || 'nenhuma'} · ${filledNeighbors}/${neighbors.length} vizinhos preenchidos.`;
   }
 
   function selectCell(index) {
@@ -185,7 +295,7 @@
     cell.classList.remove('solved');
     renderBoard();
     updateGraph();
-    const conflicts = Sudoku.findConflicts(currentBoard());
+    const conflicts = findConflicts(currentBoard());
     const detail = describeSelection(index, value, currentBoard());
     setText('board-message', conflicts.size
       ? `${detail} Jogada em conflito: confira os vizinhos destacados.`
@@ -193,10 +303,19 @@
   }
 
   function initializeBoard() {
-    const generated = Sudoku.generatePuzzle(Number(clueSlider.value));
+    const generated = mode === 'cracked'
+      ? CrackedSudoku.generatePuzzle(Number(clueSlider.value))
+      : Sudoku.generatePuzzle(Number(clueSlider.value));
+    crackedPuzzle = mode === 'cracked' ? generated : null;
     puzzle = generated.puzzle.map((row) => row.slice());
     givens = generated.givens;
     selected = Array.from({ length: 81 }, (_, index) => index).find((index) => !givens.has(index)) ?? 0;
+    boardElement.style.display = mode === 'classic' ? 'grid' : 'none';
+    voronoiBoard.style.display = mode === 'cracked' ? 'block' : 'none';
+    boardTitle.textContent = mode === 'cracked' ? 'Tabuleiro Voronoi' : 'Tabuleiro';
+    graphCopy.textContent = mode === 'cracked'
+      ? 'Vizinhos compartilham grupo ou linha colorida. Selecione uma célula para explorar o grafo.'
+      : 'Cada ponto é uma célula ligada por linha, coluna ou bloco. Selecione um ponto para ir até a célula no tabuleiro.';
     boardElement.replaceChildren();
     cells.length = 0;
     for (let index = 0; index < 81; index += 1) {
@@ -240,17 +359,19 @@
 
   function solveBoard() {
     const board = currentBoard();
-    if (Sudoku.findConflicts(board).size) {
+    if (findConflicts(board).size) {
       setText('board-message', 'Corrija os conflitos antes de iniciar a resolução.');
       setStatus('CONFLITO', 'error');
       return;
     }
     setBusy(true);
     setStatus('COLORINDO');
-    setText('board-message', 'MRV seleciona um vértice; grau desempata e forward checking propaga domínios.');
+    setText('board-message', mode === 'cracked'
+      ? 'O solucionador aplica as restrições dos grupos e linhas coloridas.'
+      : 'MRV seleciona um vértice; grau desempata e forward checking propaga domínios.');
     const start = performance.now();
     window.setTimeout(() => {
-      const result = Sudoku.solve(board);
+      const result = solve(board);
       const elapsed = performance.now() - start;
       setText('attempt-count', String(result.attempts));
       setText('backtrack-count', String(result.backtracks));
@@ -267,7 +388,7 @@
           const index = result.coloringOrder[step];
           const row = Math.floor(index / 9);
           const column = index % 9;
-          const colors = Sudoku.availableColors(currentBoard(), index);
+          const colors = availableColors(currentBoard(), index);
           selected = index;
           cells[index].dataset.value = String(result.solution[row][column]);
           cells[index].classList.add('solved');
@@ -283,12 +404,18 @@
         updateGraph();
         setBusy(false);
         setStatus('CONCLUÍDO', 'solved');
-        setText('board-message', Sudoku.isSolved(currentBoard()) ? 'Solução validada: linhas, colunas e blocos sem conflitos.' : 'A solução encontrou um conflito.');
+        setText('board-message', isSolved(currentBoard())
+          ? (mode === 'cracked' ? 'Solução validada: grupos e linhas coloridas sem repetições.' : 'Solução validada: linhas, colunas e blocos sem conflitos.')
+          : 'A solução encontrou um conflito.');
       };
       revealNextColor();
     }, 20);
   }
 
+  modeSelect.addEventListener('change', () => {
+    mode = modeSelect.value;
+    initializeBoard();
+  });
   clueSlider.addEventListener('input', () => { clueOutput.value = clueSlider.value; });
   numberPad.addEventListener('click', (event) => {
     const key = event.target.closest('button[data-value]');

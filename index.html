@@ -8,6 +8,7 @@
     <link rel="icon" href="data:,">
     <link rel="stylesheet" href="style.css">
     <script src="sudoku.js" defer></script>
+    <script src="cracked.js" defer></script>
     <script src="app.js" defer></script>
   </head>
   <body>
@@ -55,7 +56,15 @@
             <div><span class="step-index">02</span><h2 id="board-title">Tabuleiro</h2></div>
             <span class="status-pill" id="status-pill"><i></i><span id="status-text">PRONTO</span></span>
           </div>
+          <div class="board-mode-selector">
+            <label class="mode-label" for="game-mode">MODO</label>
+            <select id="game-mode" class="mode-select">
+              <option value="classic">Sudoku clássico 9×9</option>
+              <option value="cracked">Voronoi · Cracked Sudoku</option>
+            </select>
+          </div>
           <div id="sudoku-board" class="sudoku-board" role="grid" aria-label="Tabuleiro de Sudoku 9 por 9"></div>
+          <svg id="voronoi-board" role="grid" aria-label="Tabuleiro Cracked Sudoku de células Voronoi"></svg>
           <div class="board-footer"><span id="clue-summary">40 pistas originais</span><span id="board-message" role="status">Selecione uma célula para inspecionar seu vértice.</span></div>
           <div class="number-pad-wrap" aria-label="Teclado numérico do Sudoku">
             <p class="number-pad-label">INSERIR COR NA CÉLULA SELECIONADA</p>

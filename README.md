@@ -1,6 +1,6 @@
 # Sudoku Graph Lab
 
-Aplicação web responsiva que representa e resolve Sudoku 9×9 como um problema de coloração de grafos. Cada uma das 81 células é um vértice, os valores de 1 a 9 são as cores e uma aresta liga duas células que compartilham linha, coluna ou bloco 3×3.
+Aplicação web responsiva com dois modos: Sudoku clássico 9×9 e uma variante experimental com células baseadas em diagramas de Voronoi. Em ambos, cada célula é um vértice, os valores de 1 a 9 são as cores e o grafo representa as restrições ativas.
 
 ## Versão em um único HTML
 
@@ -21,6 +21,7 @@ Depois, acesse `http://localhost:8000`. Os arquivos estáticos também podem ser
 - Escolha entre 17 e 81 pistas e gere um novo tabuleiro. A quantidade selecionada é preservada exatamente.
 - Selecione uma célula para inspecionar seu vértice e seus 20 vizinhos; em células vazias, a interface mostra as cores disponíveis. Selecione também qualquer vértice do grafo para sincronizar a seleção com a célula correspondente.
 - Para jogar manualmente em celular ou computador, selecione uma célula editável e use o teclado numérico virtual ou digite `1`–`9`; use `Backspace`, `Delete` ou `0` para limpar. As pistas originais ficam protegidas; conflitos em linhas, colunas e blocos são destacados.
+- Use **Tipo de tabuleiro** para alternar entre Sudoku clássico e o modo experimental Voronoi, inspirado em Cracked Sudoku. O modo alternativo desenha 81 células poligonais, nove grupos de nove células e linhas coloridas; valores repetidos em um grupo ou em uma linha são sinalizados como conflito.
 - O grafo local permanece sincronizado com os valores do tabuleiro: cores representam os números, células vazias são cinza e vértices em conflito ficam vermelhos. As conexões ligam o vértice selecionado a seus vizinhos.
 - Em celulares e tablets, o tabuleiro e o grafo ficam lado a lado; os controles e as estatísticas podem ser acessados abaixo.
 - Use **Resolver por coloração** para executar o algoritmo e ver os vértices coloridos progressivamente. As pistas originais não são alteradas.
@@ -47,6 +48,9 @@ A solução final é validada verificando todas as arestas; a interface também 
 - `index.html`: estrutura e controles da aplicação.
 - `style.css`: tema escuro e layouts responsivos.
 - `sudoku.js`: geração, grafo de restrições, domínios, validação e backtracking.
+- `cracked.js`: layout de células Voronoi, grupos, linhas, geração e solução do modo alternativo.
 - `app.js`: interação, desenho do tabuleiro e visualização local do grafo.
 - `sudoku-graph-lab.html`: versão executável autônoma com CSS e JavaScript incorporados.
-- `tests/sudoku.test.js`: testes matemáticos sem dependências para grafo, geração, conflitos e solucionador. Execute com `node --test`.
+- `tests/sudoku.test.js` e `tests/cracked.test.js`: testes matemáticos sem dependências para os dois modos. Execute com `node --test`.
+
+O modo alternativo é uma implementação independente inspirada no conceito de Cracked Sudoku descrito por [Daniel Hooper](https://danielchasehooper.com/posts/cracked-sudoku/); não incorpora o código-fonte da página original.
