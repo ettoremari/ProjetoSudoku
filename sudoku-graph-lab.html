@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#090e18">
-    <title>Sudoku — Grafo de Restrições</title>
+    <title>Sudoku com grafo</title>
     <link rel="icon" href="data:,">
     <style>
 @import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap');
@@ -42,8 +42,7 @@ button, input { font: inherit; }
 .live-dot, .status-pill i { width: 7px; height: 7px; display: inline-block; border-radius: 50%; background: var(--cyan); box-shadow: 0 0 12px #45d6cf99; }
 .intro { min-height: 225px; padding: 38px 0 30px; display: flex; align-items: center; justify-content: space-between; }
 .eyebrow { color: var(--cyan); font-size: 10px; margin: 0 0 14px; }
-h1 { margin: 0; font: 600 clamp(38px, 5vw, 58px)/.98 'Space Grotesk', sans-serif; letter-spacing: -.055em; }
-h1 span { color: #97a8bb; }
+h1 { margin: 0; font: 600 clamp(30px, 3.2vw, 42px)/1.08 'Space Grotesk', sans-serif; letter-spacing: -.04em; }
 .intro-copy { color: #a3afbf; max-width: 480px; line-height: 1.65; font-size: 14px; margin: 17px 0 0; }
 .intro-stat { min-width: 235px; display: grid; grid-template-columns: auto 1fr; gap: 2px 13px; align-items: baseline; padding-left: 35px; border-left: 1px solid #293648; }
 .stat-number { font: 500 25px 'Space Grotesk', sans-serif; color: var(--cyan); }
@@ -130,7 +129,7 @@ kbd { border: 1px solid #3c4b60; border-radius: 3px; padding: 1px 4px; color: #b
   .brand { font-size: 11px; }
   .live-label { font-size: 7px; }
   .intro { min-height: auto; padding: 28px 0 23px; }
-  h1 { font-size: 43px; }
+  h1 { font-size: 30px; }
   .intro-copy { font-size: 12px; max-width: 370px; }
   .intro-stat { display: none; }
   .workspace { grid-template-columns: 1fr; gap: 12px; }
@@ -274,13 +273,14 @@ kbd { border: 1px solid #3c4b60; border-radius: 3px; padding: 1px 4px; color: #b
   .stats-panel { grid-column: 1 / -1; grid-row: 3; }
   .footer { line-height: 1.8; font-size: 8px; }
 }
-
     </style>
+
+
   </head>
   <body>
     <main class="shell">
       <header class="topbar">
-        <a class="brand" href="#" aria-label="Sudoku Graph Lab, início">
+        <a class="brand" href="#" aria-label="Sudoku com grafo, início">
           <span class="brand-mark" aria-hidden="true">S</span>
           <span>SUDOKU<span class="brand-light"> / GRAPH LAB</span></span>
         </a>
@@ -290,7 +290,7 @@ kbd { border: 1px solid #3c4b60; border-radius: 3px; padding: 1px 4px; color: #b
       <section class="intro">
         <div>
           <p class="eyebrow">TEORIA DOS GRAFOS · CSP</p>
-          <h1>Um tabuleiro.<br><span>81 vértices.</span></h1>
+          <h1>Sudoku com grafo</h1>
           <p class="intro-copy">Explore o Sudoku como um grafo de restrições. Cada célula é um vértice; cada regra, uma aresta.</p>
         </div>
         <div class="intro-stat" aria-label="81 vértices e 20 vizinhos por célula">
@@ -558,7 +558,6 @@ kbd { border: 1px solid #3c4b60; border-radius: 3px; padding: 1px 4px; color: #b
   root.Sudoku = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 }(typeof globalThis !== 'undefined' ? globalThis : this));
-
     </script>
     <script>
 (function () {
@@ -880,7 +879,6 @@ kbd { border: 1px solid #3c4b60; border-radius: 3px; padding: 1px 4px; color: #b
 
   initializeBoard();
 }());
-
     </script>
   </body>
 </html>
