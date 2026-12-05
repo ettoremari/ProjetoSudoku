@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#090e18">
+    <title>Sudoku — Grafo de Restrições</title>
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="style.css">
+    <script src="sudoku.js" defer></script>
+    <script src="app.js" defer></script>
+  </head>
+  <body>
+    <main class="shell">
+      <header class="topbar">
+        <a class="brand" href="#" aria-label="Sudoku Graph Lab, início">
+          <span class="brand-mark" aria-hidden="true">S</span>
+          <span>SUDOKU<span class="brand-light"> / GRAPH LAB</span></span>
+        </a>
+        <span class="live-label"><span class="live-dot"></span> LABORATÓRIO DE COLORAÇÃO</span>
+      </header>
+
+      <section class="intro">
+        <div>
+          <p class="eyebrow">TEORIA DOS GRAFOS · CSP</p>
+          <h1>Um tabuleiro.<br><span>81 vértices.</span></h1>
+          <p class="intro-copy">Explore o Sudoku como um grafo de restrições. Cada célula é um vértice; cada regra, uma aresta.</p>
+        </div>
+        <div class="intro-stat" aria-label="81 vértices e 20 vizinhos por célula">
+          <span class="stat-number">81</span><span class="stat-caption">VÉRTICES</span>
+          <span class="stat-divider"></span>
+          <span class="stat-number">20</span><span class="stat-caption">VIZINHOS / VÉRTICE</span>
+        </div>
+      </section>
+
+      <section class="workspace" aria-label="Laboratório de Sudoku">
+        <aside class="control-panel panel">
+          <div class="panel-heading"><span class="step-index">01</span><h2>Configuração</h2></div>
+          <label class="range-label" for="clue-count"><span>Pistas iniciais</span><output id="clue-output" for="clue-count">40</output></label>
+          <input id="clue-count" type="range" min="17" max="81" value="40">
+          <div class="range-ends"><span>17 · MÍNIMO</span><span>81 · COMPLETO</span></div>
+          <button class="button button-primary" id="generate-button" type="button"><span aria-hidden="true">↻</span> Gerar novo Sudoku</button>
+          <button class="button button-secondary" id="solve-button" type="button"><span aria-hidden="true">▶</span> Resolver por coloração</button>
+          <button class="button button-quiet" id="reset-button" type="button">Reiniciar simulação</button>
+          <div class="legend">
+            <span><i class="legend-dot given-dot"></i>Pista original</span>
+            <span><i class="legend-dot solved-dot"></i>Valor calculado</span>
+            <span><i class="legend-dot selected-dot"></i>Vértice selecionado</span>
+          </div>
+          <p class="keyboard-hint">Dica: selecione uma célula vazia e digite <kbd>1</kbd>–<kbd>9</kbd> para jogar manualmente.</p>
+        </aside>
+
+        <section class="board-panel panel" aria-labelledby="board-title">
+          <div class="panel-heading board-heading">
+            <div><span class="step-index">02</span><h2 id="board-title">Tabuleiro</h2></div>
+            <span class="status-pill" id="status-pill"><i></i><span id="status-text">PRONTO</span></span>
+          </div>
+          <div id="sudoku-board" class="sudoku-board" role="grid" aria-label="Tabuleiro de Sudoku 9 por 9"></div>
+          <div class="board-footer"><span id="clue-summary">40 pistas originais</span><span id="board-message" role="status">Selecione uma célula para inspecionar seu vértice.</span></div>
+        </section>
+
+        <aside class="insight-panel">
+          <section class="panel graph-panel">
+            <div class="panel-heading"><span class="step-index">03</span><h2>Grafo local</h2></div>
+            <p class="section-copy">Arestas entre a célula selecionada e seus vizinhos de linha, coluna ou bloco.</p>
+            <svg id="graph-view" viewBox="0 0 220 180" role="img" aria-label="Grafo de vizinhança da célula selecionada"></svg>
+            <p class="graph-caption" id="graph-caption">Selecione qualquer vértice.</p>
+          </section>
+          <section class="panel stats-panel">
+            <div class="panel-heading"><span class="step-index">04</span><h2>Estatísticas</h2></div>
+            <dl class="stats-list">
+              <div><dt>Tentativas</dt><dd id="attempt-count">0</dd></div>
+              <div><dt>Retrocessos</dt><dd id="backtrack-count">0</dd></div>
+              <div><dt>Coloridos</dt><dd id="colored-count">0 / 81</dd></div>
+              <div><dt>Tempo</dt><dd id="elapsed-time">—</dd></div>
+              <div><dt>Conflitos</dt><dd id="conflict-count">0</dd></div>
+            </dl>
+          </section>
+        </aside>
+      </section>
+      <footer class="footer">MRV · GRAU · FORWARD CHECKING <span>—</span> CADA COR É UM VALOR DE 1 A 9</footer>
+    </main>
+  </body>
+</html>

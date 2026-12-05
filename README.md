@@ -1,2 +1,44 @@
-# ProjetoSudoku
-Projeto de Sudoku mostrando grafos
+# Sudoku Graph Lab
+
+Aplicação web responsiva que representa e resolve Sudoku 9×9 como um problema de coloração de grafos. Cada uma das 81 células é um vértice, os valores de 1 a 9 são as cores e uma aresta liga duas células que compartilham linha, coluna ou bloco 3×3.
+
+## Executar
+
+Abra `index.html` em um navegador moderno. Não há dependências, etapa de compilação ou servidor obrigatório. Para servir os arquivos localmente:
+
+```sh
+python3 -m http.server 8000
+```
+
+Depois, acesse `http://localhost:8000`. Os arquivos estáticos também podem ser publicados diretamente no GitHub Pages; ainda não há um endereço publicado.
+
+## Usar
+
+- Escolha entre 17 e 81 pistas e gere um novo tabuleiro. A quantidade selecionada é preservada exatamente.
+- Selecione uma célula para inspecionar seu vértice e seus 20 vizinhos; em células vazias, a interface mostra as cores disponíveis.
+- Para jogar manualmente, selecione uma célula vazia e digite `1`–`9`; use `Backspace`, `Delete` ou `0` para limpar. Conflitos em linhas, colunas e blocos são destacados.
+- Use **Resolver por coloração** para executar o algoritmo e ver os vértices coloridos progressivamente. As pistas originais não são alteradas.
+- **Reiniciar simulação** restaura o tabuleiro gerado, mantendo as pistas originais.
+
+## Modelagem e algoritmo
+
+`sudoku.js` contém a geração, a construção do grafo, a validação e o solucionador. Cada vértice armazena como vizinhos todas as células da mesma linha, coluna ou bloco, sem duplicatas nem laços: o grafo tem 81 vértices e grau 20 em cada vértice.
+
+O gerador constrói primeiro uma solução completa por uma permutação válida de linhas, colunas e dígitos. Em seguida, escolhe aleatoriamente a quantidade exata de posições que serão pistas e substitui as demais por `0`; logo, cada tabuleiro gerado tem ao menos uma solução.
+
+O solucionador usa as restrições do grafo e backtracking:
+
+1. As pistas e valores já preenchidos são vértices pré-coloridos. Domínios iniciais são reduzidos de acordo com as cores dos vizinhos.
+2. **MRV** escolhe o vértice não colorido com menos cores disponíveis.
+3. **Grau** desempata priorizando o vértice com mais vizinhos ainda não coloridos.
+4. **Forward checking** remove a cor escolhida dos domínios dos vizinhos e detecta domínios vazios.
+5. Se uma atribuição não puder levar à solução, o algoritmo restaura os domínios e retrocede.
+
+A solução final é validada verificando todas as arestas; a interface também informa tentativas, retrocessos, células preenchidas, tempo e conflitos. Valores preexistentes nunca são modificados pelo solucionador. O código pode ser exercitado diretamente com Node.js (`require('./sudoku.js')`), sem dependências.
+
+## Arquivos
+
+- `index.html`: estrutura e controles da aplicação.
+- `style.css`: tema escuro e layouts responsivos.
+- `sudoku.js`: geração, grafo de restrições, domínios, validação e backtracking.
+- `app.js`: interação, desenho do tabuleiro e visualização local do grafo.
