@@ -8,6 +8,9 @@
   const solveButton = document.getElementById('solve-button');
   const resetButton = document.getElementById('reset-button');
   const graphView = document.getElementById('graph-view');
+  const numberPad = document.getElementById('number-pad');
+  const eraseKey = document.getElementById('erase-key');
+  const numberPadHint = document.getElementById('number-pad-hint');
   const cells = [];
   let puzzle;
   let givens;
@@ -24,11 +27,24 @@
     setText('status-text', label);
   }
 
+  function refreshActionButtons() {
+    const locked = selected === null || busy || givens.has(selected);
+    numberPad.querySelectorAll('button[data-value]').forEach((button) => {
+      button.disabled = locked;
+    });
+    eraseKey.disabled = locked;
+    numberPadHint.textContent = busy ? 'Aguarde a conclusão da resolução.' :
+      (selected === null ? 'Selecione uma célula editável para começar.' :
+        (givens.has(selected) ? 'Esta pista original não pode ser alterada.' :
+          `Célula selecionada: V${selected + 1}.`));
+  }
+
   function setBusy(value) {
     busy = value;
     generateButton.disabled = value;
     solveButton.disabled = value;
     resetButton.disabled = value;
+    refreshActionButtons();
   }
 
   function currentBoard() {
@@ -36,16 +52,28 @@
       Array.from({ length: 9 }, (_, column) => Number(cells[row * 9 + column].dataset.value) || 0));
   }
 
+  function cellLabel(index, value = Number(cells[index].dataset.value) || 0) {
+    const row = Math.floor(index / 9) + 1;
+    const column = (index % 9) + 1;
+    const origin = givens.has(index) ? ', pista original' : (cells[index].classList.contains('solved') ? ', calculado pelo solucionador' : '');
+    const conflict = cells[index].classList.contains('conflict') ? ', em conflito com um vizinho' : '';
+    return `Vértice ${index + 1}, linha ${row}, coluna ${column}: ${value || 'vazio'}${origin}${conflict}`;
+  }
+
   function renderBoard() {
     const board = currentBoard();
     const conflicts = Sudoku.findConflicts(board);
     cells.forEach((cell, index) => {
       const value = board[Math.floor(index / 9)][index % 9];
+      const isPeer = selected !== null && Sudoku.GRAPH[selected].includes(index);
       cell.textContent = value || '';
       cell.classList.toggle('conflict', conflicts.has(index));
       cell.classList.toggle('selected', selected === index);
-      cell.classList.toggle('peer', selected !== null && Sudoku.GRAPH[selected].includes(index));
-      cell.setAttribute('aria-label', `Linha ${Math.floor(index / 9) + 1}, coluna ${index % 9 + 1}: ${value || 'vazia'}${givens.has(index) ? ', pista original' : ''}`);
+      cell.classList.toggle('peer', isPeer);
+      cell.classList.toggle('peer-filled', isPeer && value !== 0);
+      cell.classList.toggle('peer-empty', isPeer && value === 0);
+      cell.setAttribute('aria-label', cellLabel(index, value));
+      cell.setAttribute('aria-selected', String(selected === index));
       cell.dataset.value = value || '';
     });
     setText('conflict-count', String(conflicts.size));
@@ -53,75 +81,117 @@
     setText('clue-summary', `${givens.size} pistas originais`);
     setStatus(conflicts.size ? 'CONFLITO' : (Sudoku.isSolved(board) ? 'CONCLUÍDO' : 'PRONTO'),
       conflicts.size ? 'error' : (Sudoku.isSolved(board) ? 'solved' : ''));
+    refreshActionButtons();
+  }
+
+  function createSvgElement(namespace, tag, attributes = {}) {
+    const element = document.createElementNS(namespace, tag);
+    Object.entries(attributes).forEach(([name, value]) => element.setAttribute(name, String(value)));
+    return element;
   }
 
   function updateGraph() {
     const namespace = 'http://www.w3.org/2000/svg';
     graphView.replaceChildren();
     if (selected === null) {
-      setText('graph-caption', 'Selecione qualquer vértice.');
+      graphView.setAttribute('aria-label', 'Grafo local: selecione uma célula no tabuleiro.');
+      setText('graph-caption', 'Selecione qualquer vértice no tabuleiro.');
       return;
     }
+
+    const board = currentBoard();
+    const conflicts = Sudoku.findConflicts(board);
     const neighbors = Sudoku.GRAPH[selected];
+    const selectedRow = Math.floor(selected / 9) + 1;
+    const selectedColumn = (selected % 9) + 1;
     const points = neighbors.map((vertex, index) => {
       const angle = (2 * Math.PI * index / neighbors.length) - Math.PI / 2;
-      return { vertex, x: 110 + 66 * Math.cos(angle), y: 88 + 66 * Math.sin(angle) };
+      return { vertex, x: 110 + 67 * Math.cos(angle), y: 88 + 67 * Math.sin(angle) };
     });
-    points.forEach(({ x, y }) => {
-      const edge = document.createElementNS(namespace, 'line');
-      edge.setAttribute('x1', '110');
-      edge.setAttribute('y1', '88');
-      edge.setAttribute('x2', String(x));
-      edge.setAttribute('y2', String(y));
-      edge.setAttribute('class', 'graph-edge');
-      graphView.append(edge);
-    });
+    const edgeGroup = createSvgElement(namespace, 'g', { 'aria-hidden': 'true' });
     points.forEach(({ x, y, vertex }) => {
-      const node = document.createElementNS(namespace, 'circle');
-      node.setAttribute('cx', String(x));
-      node.setAttribute('cy', String(y));
-      node.setAttribute('r', '3.2');
-      node.setAttribute('class', 'graph-node');
-      node.setAttribute('aria-label', `Vértice ${vertex + 1}`);
-      graphView.append(node);
+      edgeGroup.append(createSvgElement(namespace, 'line', {
+        x1: 110, y1: 88, x2: x, y2: y,
+        class: `graph-edge${board[Math.floor(vertex / 9)][vertex % 9] ? ' graph-edge-filled' : ''}`,
+      }));
     });
-    const center = document.createElementNS(namespace, 'circle');
-    center.setAttribute('cx', '110');
-    center.setAttribute('cy', '88');
-    center.setAttribute('r', '9');
-    center.setAttribute('class', 'graph-node active');
-    graphView.append(center);
-    setText('graph-caption', `V${selected + 1} · ${neighbors.length} arestas`);
+    graphView.append(edgeGroup);
+
+    function addVertex(vertex, x, y, isCenter = false) {
+      const row = Math.floor(vertex / 9) + 1;
+      const column = (vertex % 9) + 1;
+      const value = board[row - 1][column - 1];
+      const group = createSvgElement(namespace, 'g', {
+        class: `graph-vertex${isCenter ? ' graph-vertex-selected' : ''}${conflicts.has(vertex) ? ' graph-vertex-conflict' : ''}`,
+        tabindex: 0,
+        role: 'button',
+        'data-vertex': vertex,
+        'data-value': value || '',
+        'aria-pressed': vertex === selected,
+        'aria-label': `${cellLabel(vertex, value)}${isCenter ? ', selecionado' : ', vizinho'}`,
+      });
+      group.append(createSvgElement(namespace, 'circle', { cx: x, cy: y, r: isCenter ? 12 : 7.2, class: 'graph-hit-area' }));
+      group.append(createSvgElement(namespace, 'circle', { cx: x, cy: y, r: isCenter ? 9 : 5.2, class: `graph-node${value ? ` graph-value-${value}` : ' graph-node-empty'}${givens.has(vertex) ? ' graph-node-given' : (cells[vertex].classList.contains('solved') ? ' graph-node-solved' : '')}${conflicts.has(vertex) ? ' graph-node-conflict' : ''}` }));
+      if (value) {
+        const label = createSvgElement(namespace, 'text', { x, y: y + (isCenter ? 3 : 2.1), class: 'graph-node-label', 'aria-hidden': 'true' });
+        label.textContent = String(value);
+        group.append(label);
+      }
+      const title = createSvgElement(namespace, 'title');
+      title.textContent = cellLabel(vertex, value);
+      group.append(title);
+      group.addEventListener('click', () => selectCell(vertex));
+      group.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          selectCell(vertex);
+        }
+      });
+      graphView.append(group);
+    }
+
+    points.forEach(({ x, y, vertex }) => addVertex(vertex, x, y));
+    addVertex(selected, 110, 88, true);
+    const filledNeighbors = neighbors.filter((vertex) => board[Math.floor(vertex / 9)][vertex % 9] !== 0).length;
+    graphView.setAttribute('aria-label', `Vértice ${selected + 1}, linha ${selectedRow}, coluna ${selectedColumn}, com 20 vizinhos: ${filledNeighbors} preenchidos e ${20 - filledNeighbors} vazios.`);
+    setText('graph-caption', `V${selected + 1} · L${selectedRow} C${selectedColumn} · 20 conexões · ${filledNeighbors} preenchidos`);
+  }
+
+  function describeSelection(index, value, board) {
+    const row = Math.floor(index / 9) + 1;
+    const column = (index % 9) + 1;
+    const filledNeighbors = Sudoku.GRAPH[index].filter((vertex) => board[Math.floor(vertex / 9)][vertex % 9] !== 0).length;
+    if (value) return `V${index + 1} (L${row}, C${column}) · cor ${value} · ${filledNeighbors}/20 vizinhos preenchidos.`;
+    const colors = Sudoku.availableColors(board, index);
+    return `V${index + 1} (L${row}, C${column}) · cores disponíveis: ${colors.join(', ') || 'nenhuma'} · ${filledNeighbors}/20 vizinhos preenchidos.`;
   }
 
   function selectCell(index) {
     selected = index;
     renderBoard();
     updateGraph();
-    const value = Number(cells[index].dataset.value) || 0;
-    const colors = value ? [] : Sudoku.availableColors(currentBoard(), index);
-    setText('board-message', value ? `Vértice ${index + 1}: cor ${value}.` :
-      `Vértice ${index + 1}: cores disponíveis ${colors.join(', ') || 'nenhuma'}; ${Sudoku.GRAPH[index].length} vizinhos.`);
+    setText('board-message', describeSelection(index, Number(cells[index].dataset.value) || 0, currentBoard()));
   }
 
   function setCellValue(index, value) {
-    if (givens.has(index) || busy) return;
+    if (index === null || givens.has(index) || busy || !Number.isInteger(value) || value < 0 || value > 9) return;
     const cell = cells[index];
     cell.dataset.value = value ? String(value) : '';
     cell.classList.remove('solved');
     renderBoard();
-    if (Sudoku.findConflicts(currentBoard()).size) {
-      setText('board-message', 'Jogada em conflito: revise linha, coluna ou bloco.');
-    } else {
-      setText('board-message', value ? 'Jogada válida até o momento.' : 'Célula limpa.');
-    }
+    updateGraph();
+    const conflicts = Sudoku.findConflicts(currentBoard());
+    const detail = describeSelection(index, value, currentBoard());
+    setText('board-message', conflicts.size
+      ? `${detail} Jogada em conflito: confira os vizinhos destacados.`
+      : `${detail} ${value ? 'Jogada válida até o momento.' : 'Célula limpa.'}`);
   }
 
   function initializeBoard() {
     const generated = Sudoku.generatePuzzle(Number(clueSlider.value));
     puzzle = generated.puzzle.map((row) => row.slice());
     givens = generated.givens;
-    selected = null;
+    selected = Array.from({ length: 81 }, (_, index) => index).find((index) => !givens.has(index)) ?? 0;
     boardElement.replaceChildren();
     cells.length = 0;
     for (let index = 0; index < 81; index += 1) {
@@ -131,31 +201,20 @@
       cell.type = 'button';
       cell.className = 'cell';
       cell.setAttribute('role', 'gridcell');
+      cell.setAttribute('aria-rowindex', String(row + 1));
+      cell.setAttribute('aria-colindex', String(column + 1));
       cell.dataset.value = puzzle[row][column] || '';
       if (givens.has(index)) cell.classList.add('given');
       cell.addEventListener('click', () => selectCell(index));
-      cell.addEventListener('keydown', (event) => {
-        if (/^[1-9]$/.test(event.key)) {
-          event.preventDefault();
-          event.stopPropagation();
-          selectCell(index);
-          setCellValue(index, Number(event.key));
-        } else if (event.key === 'Backspace' || event.key === 'Delete' || event.key === '0') {
-          event.preventDefault();
-          event.stopPropagation();
-          selectCell(index);
-          setCellValue(index, 0);
-        }
-      });
       boardElement.append(cell);
       cells.push(cell);
     }
     setText('attempt-count', '0');
     setText('backtrack-count', '0');
     setText('elapsed-time', '—');
-    setText('board-message', 'Selecione uma célula para inspecionar seu vértice.');
     renderBoard();
     updateGraph();
+    setText('board-message', describeSelection(selected, Number(cells[selected].dataset.value) || 0, currentBoard()));
   }
 
   function resetSimulation() {
@@ -171,6 +230,7 @@
     setText('elapsed-time', '—');
     setText('board-message', 'Tabuleiro restaurado às pistas originais.');
     renderBoard();
+    updateGraph();
   }
 
   function solveBoard() {
@@ -215,6 +275,7 @@
           return;
         }
         renderBoard();
+        updateGraph();
         setBusy(false);
         setStatus('CONCLUÍDO', 'solved');
         setText('board-message', Sudoku.isSolved(currentBoard()) ? 'Solução validada: linhas, colunas e blocos sem conflitos.' : 'A solução encontrou um conflito.');
@@ -224,13 +285,29 @@
   }
 
   clueSlider.addEventListener('input', () => { clueOutput.value = clueSlider.value; });
+  numberPad.addEventListener('click', (event) => {
+    const key = event.target.closest('button[data-value]');
+    if (key) setCellValue(selected, Number(key.dataset.value));
+  });
+  eraseKey.addEventListener('click', () => setCellValue(selected, 0));
   generateButton.addEventListener('click', initializeBoard);
   solveButton.addEventListener('click', solveBoard);
   resetButton.addEventListener('click', resetSimulation);
   document.addEventListener('keydown', (event) => {
-    if (selected === null || event.target.matches('input, textarea, select')) return;
-    if (/^[1-9]$/.test(event.key)) setCellValue(selected, Number(event.key));
-    else if (event.key === 'Backspace' || event.key === 'Delete' || event.key === '0') setCellValue(selected, 0);
-  });
+    if (selected === null || busy || event.altKey || event.ctrlKey || event.metaKey || event.isComposing) return;
+    if (event.target.closest && event.target.closest('input, textarea, select, [contenteditable="true"]')) return;
+    const target = event.target;
+    const sudokuControl = target.closest && target.closest('.cell, .graph-vertex, .number-key');
+    const otherControl = target.closest && target.closest('button, a, [role="button"]') && !sudokuControl;
+    if (otherControl) return;
+    if (/^[1-9]$/.test(event.key)) {
+      event.preventDefault();
+      setCellValue(selected, Number(event.key));
+    } else if (event.key === 'Backspace' || event.key === 'Delete' || event.key === '0') {
+      event.preventDefault();
+      setCellValue(selected, 0);
+    }
+  }, true);
+
   initializeBoard();
 }());

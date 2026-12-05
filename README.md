@@ -15,8 +15,9 @@ Depois, acesse `http://localhost:8000`. Os arquivos estáticos também podem ser
 ## Usar
 
 - Escolha entre 17 e 81 pistas e gere um novo tabuleiro. A quantidade selecionada é preservada exatamente.
-- Selecione uma célula para inspecionar seu vértice e seus 20 vizinhos; em células vazias, a interface mostra as cores disponíveis.
-- Para jogar manualmente, selecione uma célula vazia e digite `1`–`9`; use `Backspace`, `Delete` ou `0` para limpar. Conflitos em linhas, colunas e blocos são destacados.
+- Selecione uma célula para inspecionar seu vértice e seus 20 vizinhos; em células vazias, a interface mostra as cores disponíveis. Selecione também qualquer vértice do grafo para sincronizar a seleção com a célula correspondente.
+- Para jogar manualmente em celular ou computador, selecione uma célula editável e use o teclado numérico virtual ou digite `1`–`9`; use `Backspace`, `Delete` ou `0` para limpar. As pistas originais ficam protegidas; conflitos em linhas, colunas e blocos são destacados.
+- O grafo local permanece sincronizado com os valores do tabuleiro: cores representam os números, células vazias são cinza e vértices em conflito ficam vermelhos. As conexões ligam o vértice selecionado a seus vizinhos.
 - Use **Resolver por coloração** para executar o algoritmo e ver os vértices coloridos progressivamente. As pistas originais não são alteradas.
 - **Reiniciar simulação** restaura o tabuleiro gerado, mantendo as pistas originais.
 
@@ -42,3 +43,4 @@ A solução final é validada verificando todas as arestas; a interface também 
 - `style.css`: tema escuro e layouts responsivos.
 - `sudoku.js`: geração, grafo de restrições, domínios, validação e backtracking.
 - `app.js`: interação, desenho do tabuleiro e visualização local do grafo.
+- `tests/sudoku.test.js`: testes matemáticos sem dependências para grafo, geração, conflitos e solucionador. Execute com `node --test`.

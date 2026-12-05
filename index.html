@@ -47,7 +47,7 @@
             <span><i class="legend-dot solved-dot"></i>Valor calculado</span>
             <span><i class="legend-dot selected-dot"></i>Vértice selecionado</span>
           </div>
-          <p class="keyboard-hint">Dica: selecione uma célula vazia e digite <kbd>1</kbd>–<kbd>9</kbd> para jogar manualmente.</p>
+          <p class="keyboard-hint">Escolha uma célula e use o teclado numérico ou as teclas <kbd>1</kbd>–<kbd>9</kbd>. Apague com <kbd>Backspace</kbd> ou <kbd>Delete</kbd>.</p>
         </aside>
 
         <section class="board-panel panel" aria-labelledby="board-title">
@@ -57,14 +57,33 @@
           </div>
           <div id="sudoku-board" class="sudoku-board" role="grid" aria-label="Tabuleiro de Sudoku 9 por 9"></div>
           <div class="board-footer"><span id="clue-summary">40 pistas originais</span><span id="board-message" role="status">Selecione uma célula para inspecionar seu vértice.</span></div>
+          <div class="number-pad-wrap" aria-label="Teclado numérico do Sudoku">
+            <p class="number-pad-label">INSERIR COR NA CÉLULA SELECIONADA</p>
+            <div id="number-pad" class="number-pad" role="group" aria-label="Números de 1 a 9">
+              <button class="number-key" type="button" data-value="1" aria-label="Inserir 1">1</button>
+              <button class="number-key" type="button" data-value="2" aria-label="Inserir 2">2</button>
+              <button class="number-key" type="button" data-value="3" aria-label="Inserir 3">3</button>
+              <button class="number-key" type="button" data-value="4" aria-label="Inserir 4">4</button>
+              <button class="number-key" type="button" data-value="5" aria-label="Inserir 5">5</button>
+              <button class="number-key" type="button" data-value="6" aria-label="Inserir 6">6</button>
+              <button class="number-key" type="button" data-value="7" aria-label="Inserir 7">7</button>
+              <button class="number-key" type="button" data-value="8" aria-label="Inserir 8">8</button>
+              <button class="number-key" type="button" data-value="9" aria-label="Inserir 9">9</button>
+              <span class="number-pad-spacer" aria-hidden="true"></span>
+              <button class="number-key" id="erase-key" type="button" aria-label="Apagar o valor da célula selecionada">⌫<span>Apagar</span></button>
+              <span class="number-pad-spacer" aria-hidden="true"></span>
+            </div>
+            <p class="number-pad-hint" id="number-pad-hint">Selecione uma célula editável para começar.</p>
+          </div>
         </section>
 
         <aside class="insight-panel">
           <section class="panel graph-panel">
             <div class="panel-heading"><span class="step-index">03</span><h2>Grafo local</h2></div>
-            <p class="section-copy">Arestas entre a célula selecionada e seus vizinhos de linha, coluna ou bloco.</p>
-            <svg id="graph-view" viewBox="0 0 220 180" role="img" aria-label="Grafo de vizinhança da célula selecionada"></svg>
+            <p class="section-copy">Cada ponto é uma célula ligada por linha, coluna ou bloco. Selecione um ponto para ir até a célula no tabuleiro.</p>
+            <svg id="graph-view" viewBox="0 0 220 180" role="group" aria-label="Grafo de vizinhança interativo da célula selecionada"></svg>
             <p class="graph-caption" id="graph-caption">Selecione qualquer vértice.</p>
+            <p class="graph-legend">Cores 1–9 = valores · contorno vermelho = conflito · cinza = vazio</p>
           </section>
           <section class="panel stats-panel">
             <div class="panel-heading"><span class="step-index">04</span><h2>Estatísticas</h2></div>
