@@ -244,7 +244,7 @@ kbd { border: 1px solid #3c4b60; border-radius: 3px; padding: 1px 4px; color: #b
   .footer { line-height: 1.8; font-size: 8px; }
 }
 
-.phase-navigation { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: -3px 0 18px; padding-bottom: 15px; border-bottom: 1px solid #263345; }
+.phase-navigation { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin: -3px 0 18px; padding-bottom: 15px; border-bottom: 1px solid #263345; }
 .phase-label { grid-column: 1 / -1; margin: 0 0 2px; color: #74849a; font: 9px 'DM Mono', monospace; letter-spacing: .1em; }
 .phase-step { display: grid; gap: 4px; min-height: 52px; padding: 7px 5px; border: 1px solid #34465c; border-radius: 7px; background: #121e2d; color: #9eacc0; text-align: left; cursor: pointer; }
 .phase-step span { color: #6f8299; font: 8px 'DM Mono', monospace; }
@@ -255,8 +255,6 @@ kbd { border: 1px solid #3c4b60; border-radius: 3px; padding: 1px 4px; color: #b
 .phase-step.complete span::after { content: ' ✓'; color: var(--violet); }
 .phase-step:disabled { opacity: .42; cursor: not-allowed; }
 .phase-progress { grid-column: 1 / -1; min-height: 26px; margin: 2px 0 0; color: #8594a8; font-size: 9px; line-height: 1.45; }
-.classic-mode { grid-column: 1 / -1; padding: 6px 0; border: 0; background: transparent; color: #8c9cb1; font-size: 10px; text-align: left; cursor: pointer; }
-.classic-mode:hover, .classic-mode.active { color: var(--cyan); }
 .clue-hint { margin: -14px 0 13px; color: #8797aa; font-size: 9px; line-height: 1.45; }
 .xray-toggle { width: 100%; min-height: 34px; margin: -4px 0 12px; border: 1px solid #665a95; border-radius: 7px; background: #211d35; color: #d2c3ff; font-size: 10px; cursor: pointer; }
 .xray-toggle:hover, .xray-toggle[aria-pressed="true"] { border-color: var(--violet); background: #302847; color: #f0eaff; }
@@ -282,7 +280,6 @@ kbd { border: 1px solid #3c4b60; border-radius: 3px; padding: 1px 4px; color: #b
   .phase-navigation { gap: 4px; margin-bottom: 14px; }
   .phase-step { min-height: 48px; padding: 6px 4px; }
   .phase-step b { font-size: 8px; }
-  .classic-mode { font-size: 9px; }
   .free-graph-board { min-height: 250px; }
 }
 

@@ -16,13 +16,13 @@
       <section class="workspace" aria-label="Laboratório de Sudoku">
         <aside class="control-panel panel">
           <div class="panel-heading"><span class="step-index">01</span><h2>Configuração</h2></div>
-          <section class="phase-navigation" aria-label="Fases progressivas">
-            <p class="phase-label">TRILHA · COLORAÇÃO</p>
+          <section class="phase-navigation" aria-label="Modalidades de jogo">
+            <p class="phase-label">MODALIDADES · COLORAÇÃO</p>
             <button class="phase-step" type="button" data-phase="mini" aria-current="step"><span>01</span><b>Mini 4×4</b></button>
-            <button class="phase-step" type="button" data-phase="jigsaw" disabled><span>02</span><b>Jigsaw</b></button>
-            <button class="phase-step" type="button" data-phase="free" disabled><span>03</span><b>Grafo Livre</b></button>
-            <p id="phase-progress" class="phase-progress" aria-live="polite">Conclua o Mini-Sudoku para avançar.</p>
-            <button class="classic-mode" type="button" data-phase="classic">Sudoku clássico 9×9</button>
+            <button class="phase-step" type="button" data-phase="jigsaw"><span>02</span><b>Jigsaw 9×9</b></button>
+            <button class="phase-step" type="button" data-phase="free"><span>03</span><b>Grafo Livre</b></button>
+            <button class="phase-step" type="button" data-phase="classic"><span>04</span><b>Clássico 9×9</b></button>
+            <p id="phase-progress" class="phase-progress" aria-live="polite">Todas as modalidades estão liberadas. Jogue em qualquer ordem.</p>
           </section>
           <label class="range-label" for="clue-count"><span>Pistas iniciais</span><output id="clue-output" for="clue-count">40</output></label>
           <input id="clue-count" type="range" min="17" max="81" value="40">

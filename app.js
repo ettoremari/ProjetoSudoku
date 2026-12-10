@@ -18,10 +18,8 @@
   const cells = [];
   const stageIds = MODES.STAGES.map((stage) => stage.id);
   const phaseToMode = { mini: 'mini', jigsaw: 'jigsaw', free: 'graph', classic: 'classic' };
-  const phaseForMode = { mini: 'mini', jigsaw: 'jigsaw', graph: 'free', classic: 'classic' };
   const solvedStorageKey = 'sudoku-graph-lab-completed-stages-v1';
   let completedStages = new Set();
-  let unlockedStages = new Set(['mini']);
   let mode = MODES.getMode('mini');
   let graph = MODES.buildGraph(mode);
   let values = [];
@@ -35,13 +33,8 @@
   try {
     const saved = JSON.parse(localStorage.getItem(solvedStorageKey) || '{}');
     completedStages = new Set(Array.isArray(saved.completed) ? saved.completed.filter((id) => stageIds.includes(id)) : []);
-    unlockedStages = new Set(['mini', ...completedStages]);
-    for (let index = 0; index < stageIds.length; index += 1) {
-      if (completedStages.has(stageIds[index]) && stageIds[index + 1]) unlockedStages.add(stageIds[index + 1]);
-    }
   } catch (_) {
     completedStages = new Set();
-    unlockedStages = new Set(['mini']);
   }
 
   function setText(id, value) {
@@ -86,34 +79,27 @@
   function updatePhaseButtons() {
     phaseButtons.forEach((button) => {
       const modeId = phaseToMode[button.dataset.phase];
-      const index = stageIds.indexOf(modeId);
-      const locked = index >= 0 && !unlockedStages.has(modeId);
-      button.disabled = locked || busy;
+      button.disabled = busy;
       button.classList.toggle('active', modeId === mode.id);
       button.classList.toggle('complete', completedStages.has(modeId));
       if (modeId === mode.id) button.setAttribute('aria-current', 'step');
       else button.removeAttribute('aria-current');
     });
-    const index = stageIndex();
     const progress = document.getElementById('phase-progress');
     if (mode.id === 'classic') {
-      progress.textContent = 'Modo livre: jogue ou gere um Sudoku clássico sem alterar o progresso das fases.';
+      progress.textContent = 'Modo clássico livre; ele não altera a conclusão das outras modalidades.';
     } else if (completedStages.has(mode.id)) {
-      progress.textContent = index < stageIds.length - 1
-        ? `${mode.title} concluído. A próxima fase está liberada.`
-        : 'Trilha concluída. Você pode repetir as fases ou abrir o Sudoku clássico.';
+      progress.textContent = `${mode.title} concluído. Você pode continuar em qualquer modalidade.`;
     } else if (mode.id === 'graph') {
-      progress.textContent = 'Pinte todos os nós sem repetir cores entre vértices conectados.';
+      progress.textContent = 'Pinte os nós sem repetir cores entre vértices conectados. Todas as modalidades estão liberadas.';
     } else {
-      progress.textContent = `Complete ${mode.title} para liberar a próxima fase.`;
+      progress.textContent = 'Todas as modalidades estão liberadas. Jogue em qualquer ordem.';
     }
   }
 
   function registerCompletion() {
     if (!stageIds.includes(mode.id) || !solved() || completedStages.has(mode.id)) return;
     completedStages.add(mode.id);
-    const next = stageIds[stageIndex() + 1];
-    if (next) unlockedStages.add(next);
     saveProgress();
     updatePhaseButtons();
   }

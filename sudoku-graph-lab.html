@@ -253,7 +253,7 @@ kbd { border: 1px solid #3c4b60; border-radius: 3px; padding: 1px 4px; color: #b
   .footer { line-height: 1.8; font-size: 8px; }
 }
 
-.phase-navigation { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: -3px 0 18px; padding-bottom: 15px; border-bottom: 1px solid #263345; }
+.phase-navigation { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin: -3px 0 18px; padding-bottom: 15px; border-bottom: 1px solid #263345; }
 .phase-label { grid-column: 1 / -1; margin: 0 0 2px; color: #74849a; font: 9px 'DM Mono', monospace; letter-spacing: .1em; }
 .phase-step { display: grid; gap: 4px; min-height: 52px; padding: 7px 5px; border: 1px solid #34465c; border-radius: 7px; background: #121e2d; color: #9eacc0; text-align: left; cursor: pointer; }
 .phase-step span { color: #6f8299; font: 8px 'DM Mono', monospace; }
@@ -264,8 +264,6 @@ kbd { border: 1px solid #3c4b60; border-radius: 3px; padding: 1px 4px; color: #b
 .phase-step.complete span::after { content: ' ✓'; color: var(--violet); }
 .phase-step:disabled { opacity: .42; cursor: not-allowed; }
 .phase-progress { grid-column: 1 / -1; min-height: 26px; margin: 2px 0 0; color: #8594a8; font-size: 9px; line-height: 1.45; }
-.classic-mode { grid-column: 1 / -1; padding: 6px 0; border: 0; background: transparent; color: #8c9cb1; font-size: 10px; text-align: left; cursor: pointer; }
-.classic-mode:hover, .classic-mode.active { color: var(--cyan); }
 .clue-hint { margin: -14px 0 13px; color: #8797aa; font-size: 9px; line-height: 1.45; }
 .xray-toggle { width: 100%; min-height: 34px; margin: -4px 0 12px; border: 1px solid #665a95; border-radius: 7px; background: #211d35; color: #d2c3ff; font-size: 10px; cursor: pointer; }
 .xray-toggle:hover, .xray-toggle[aria-pressed="true"] { border-color: var(--violet); background: #302847; color: #f0eaff; }
@@ -291,7 +289,6 @@ kbd { border: 1px solid #3c4b60; border-radius: 3px; padding: 1px 4px; color: #b
   .phase-navigation { gap: 4px; margin-bottom: 14px; }
   .phase-step { min-height: 48px; padding: 6px 4px; }
   .phase-step b { font-size: 8px; }
-  .classic-mode { font-size: 9px; }
   .free-graph-board { min-height: 250px; }
 }
 
@@ -324,19 +321,22 @@ kbd { border: 1px solid #3c4b60; border-radius: 3px; padding: 1px 4px; color: #b
 }
 
     </style>
+
+
+
   </head>
   <body>
     <main class="shell">
       <section class="workspace" aria-label="Laboratório de Sudoku">
         <aside class="control-panel panel">
           <div class="panel-heading"><span class="step-index">01</span><h2>Configuração</h2></div>
-          <section class="phase-navigation" aria-label="Fases progressivas">
-            <p class="phase-label">TRILHA · COLORAÇÃO</p>
+          <section class="phase-navigation" aria-label="Modalidades de jogo">
+            <p class="phase-label">MODALIDADES · COLORAÇÃO</p>
             <button class="phase-step" type="button" data-phase="mini" aria-current="step"><span>01</span><b>Mini 4×4</b></button>
-            <button class="phase-step" type="button" data-phase="jigsaw" disabled><span>02</span><b>Jigsaw</b></button>
-            <button class="phase-step" type="button" data-phase="free" disabled><span>03</span><b>Grafo Livre</b></button>
-            <p id="phase-progress" class="phase-progress" aria-live="polite">Conclua o Mini-Sudoku para avançar.</p>
-            <button class="classic-mode" type="button" data-phase="classic">Sudoku clássico 9×9</button>
+            <button class="phase-step" type="button" data-phase="jigsaw"><span>02</span><b>Jigsaw 9×9</b></button>
+            <button class="phase-step" type="button" data-phase="free"><span>03</span><b>Grafo Livre</b></button>
+            <button class="phase-step" type="button" data-phase="classic"><span>04</span><b>Clássico 9×9</b></button>
+            <p id="phase-progress" class="phase-progress" aria-live="polite">Todas as modalidades estão liberadas. Jogue em qualquer ordem.</p>
           </section>
           <label class="range-label" for="clue-count"><span>Pistas iniciais</span><output id="clue-output" for="clue-count">40</output></label>
           <input id="clue-count" type="range" min="17" max="81" value="40">
@@ -394,1042 +394,1028 @@ kbd { border: 1px solid #3c4b60; border-radius: 3px; padding: 1px 4px; color: #b
       <footer class="footer">MRV · GRAU · FORWARD CHECKING <span>—</span> CADA COR É UM VALOR DE 1 A 9</footer>
     </main>
     <script>
-    (function (root) {
-      'use strict';
+(function (root) {
+  'use strict';
 
-      const SIZE = 9;
-      const CELL_COUNT = SIZE * SIZE;
-      const ALL_VALUES = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+  const SIZE = 9;
+  const CELL_COUNT = SIZE * SIZE;
+  const ALL_VALUES = [1, 2, 3, 4, 5, 6, 7, 8, 9];
 
-      function shuffled(values, random = Math.random) {
-        const result = values.slice();
-        for (let i = result.length - 1; i > 0; i -= 1) {
-          const j = Math.floor(random() * (i + 1));
-          [result[i], result[j]] = [result[j], result[i]];
+  function shuffled(values, random = Math.random) {
+    const result = values.slice();
+    for (let i = result.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(random() * (i + 1));
+      [result[i], result[j]] = [result[j], result[i]];
+    }
+    return result;
+  }
+
+  function shuffledGroupOrder(random = Math.random) {
+    const groups = shuffled([0, 1, 2], random);
+    return groups.flatMap((group) => shuffled([0, 1, 2], random).map((offset) => group * 3 + offset));
+  }
+
+  function generateSolution(random = Math.random) {
+    const rows = shuffledGroupOrder(random);
+    const columns = shuffledGroupOrder(random);
+    const values = shuffled(ALL_VALUES, random);
+    const baseValue = (row, column) => (row * 3 + Math.floor(row / 3) + column) % SIZE;
+    return rows.map((row) => columns.map((column) => values[baseValue(row, column)]));
+  }
+
+  function generatePuzzle(clueCount, random = Math.random) {
+    const count = Number(clueCount);
+    if (!Number.isInteger(count) || count < 17 || count > CELL_COUNT) {
+      throw new RangeError('A quantidade de pistas deve estar entre 17 e 81.');
+    }
+    const solution = generateSolution(random);
+    const puzzle = solution.map((row) => row.slice());
+    const positions = shuffled(Array.from({ length: CELL_COUNT }, (_, index) => index), random);
+    const givens = new Set(positions.slice(0, count));
+    for (let index = 0; index < CELL_COUNT; index += 1) {
+      if (!givens.has(index)) puzzle[Math.floor(index / SIZE)][index % SIZE] = 0;
+    }
+    return { puzzle, solution, givens };
+  }
+
+  function buildGraph() {
+    return Array.from({ length: CELL_COUNT }, (_, vertex) => {
+      const row = Math.floor(vertex / SIZE);
+      const column = vertex % SIZE;
+      const neighbors = new Set();
+      for (let index = 0; index < SIZE; index += 1) {
+        neighbors.add(row * SIZE + index);
+        neighbors.add(index * SIZE + column);
+      }
+      const firstRow = Math.floor(row / 3) * 3;
+      const firstColumn = Math.floor(column / 3) * 3;
+      for (let r = firstRow; r < firstRow + 3; r += 1) {
+        for (let c = firstColumn; c < firstColumn + 3; c += 1) neighbors.add(r * SIZE + c);
+      }
+      neighbors.delete(vertex);
+      return [...neighbors];
+    });
+  }
+
+  const GRAPH = buildGraph();
+
+  function flatten(board) {
+    if (!Array.isArray(board) || board.length !== SIZE ||
+        board.some((row) => !Array.isArray(row) || row.length !== SIZE)) {
+      throw new TypeError('O tabuleiro deve possuir 9 linhas e 9 colunas.');
+    }
+    const values = board.flat();
+    if (values.some((value) => !Number.isInteger(value) || value < 0 || value > 9)) {
+      throw new RangeError('Cada célula deve conter um inteiro entre 0 e 9.');
+    }
+    return values;
+  }
+
+  function findConflicts(board) {
+    const values = flatten(board);
+    const conflicts = new Set();
+    values.forEach((value, vertex) => {
+      if (value === 0) return;
+      for (const neighbor of GRAPH[vertex]) {
+        if (neighbor > vertex && values[neighbor] === value) {
+          conflicts.add(vertex);
+          conflicts.add(neighbor);
         }
-        return result;
       }
+    });
+    return conflicts;
+  }
 
-      function shuffledGroupOrder(random = Math.random) {
-        const groups = shuffled([0, 1, 2], random);
-        return groups.flatMap((group) => shuffled([0, 1, 2], random).map((offset) => group * 3 + offset));
-      }
+  function isSolved(board) {
+    return flatten(board).every((value) => value !== 0) && findConflicts(board).size === 0;
+  }
 
-      function generateSolution(random = Math.random) {
-        const rows = shuffledGroupOrder(random);
-        const columns = shuffledGroupOrder(random);
-        const values = shuffled(ALL_VALUES, random);
-        const baseValue = (row, column) => (row * 3 + Math.floor(row / 3) + column) % SIZE;
-        return rows.map((row) => columns.map((column) => values[baseValue(row, column)]));
-      }
+  function availableColors(board, vertex) {
+    if (!Number.isInteger(vertex) || vertex < 0 || vertex >= CELL_COUNT) {
+      throw new RangeError('O vértice deve estar entre 0 e 80.');
+    }
+    const values = flatten(board);
+    if (values[vertex] !== 0) return [];
+    const unavailable = new Set(GRAPH[vertex].map((neighbor) => values[neighbor]).filter(Boolean));
+    return ALL_VALUES.filter((color) => !unavailable.has(color));
+  }
 
-      function generatePuzzle(clueCount, random = Math.random) {
-        const count = Number(clueCount);
-        if (!Number.isInteger(count) || count < 17 || count > CELL_COUNT) {
-          throw new RangeError('A quantidade de pistas deve estar entre 17 e 81.');
+  function solve(board) {
+    const values = flatten(board);
+    const original = values.slice();
+    const metrics = { attempts: 0, backtracks: 0 };
+    if (findConflicts(board).size > 0) return { solution: null, ...metrics };
+
+    const domains = values.map((value) => value ? [value] : ALL_VALUES.slice());
+    for (let vertex = 0; vertex < CELL_COUNT; vertex += 1) {
+      if (values[vertex] === 0) continue;
+      for (const neighbor of GRAPH[vertex]) {
+        if (values[neighbor] === 0) {
+          domains[neighbor] = domains[neighbor].filter((candidate) => candidate !== values[vertex]);
+          if (domains[neighbor].length === 0) return { solution: null, ...metrics };
         }
-        const solution = generateSolution(random);
-        const puzzle = solution.map((row) => row.slice());
-        const positions = shuffled(Array.from({ length: CELL_COUNT }, (_, index) => index), random);
-        const givens = new Set(positions.slice(0, count));
-        for (let index = 0; index < CELL_COUNT; index += 1) {
-          if (!givens.has(index)) puzzle[Math.floor(index / SIZE)][index % SIZE] = 0;
-        }
-        return { puzzle, solution, givens };
+      }
+    }
+    let remaining = values.reduce((total, value) => total + (value === 0 ? 1 : 0), 0);
+    const path = [];
+    let coloringOrder = [];
+
+    function search() {
+      if (remaining === 0) {
+        coloringOrder = path.slice();
+        return true;
       }
 
-      function buildGraph() {
-        return Array.from({ length: CELL_COUNT }, (_, vertex) => {
-          const row = Math.floor(vertex / SIZE);
-          const column = vertex % SIZE;
-          const neighbors = new Set();
-          for (let index = 0; index < SIZE; index += 1) {
-            neighbors.add(row * SIZE + index);
-            neighbors.add(index * SIZE + column);
-          }
-          const firstRow = Math.floor(row / 3) * 3;
-          const firstColumn = Math.floor(column / 3) * 3;
-          for (let r = firstRow; r < firstRow + 3; r += 1) {
-            for (let c = firstColumn; c < firstColumn + 3; c += 1) neighbors.add(r * SIZE + c);
-          }
-          neighbors.delete(vertex);
-          return [...neighbors];
-        });
-      }
-
-      const GRAPH = buildGraph();
-
-      function flatten(board) {
-        if (!Array.isArray(board) || board.length !== SIZE ||
-            board.some((row) => !Array.isArray(row) || row.length !== SIZE)) {
-          throw new TypeError('O tabuleiro deve possuir 9 linhas e 9 colunas.');
+      let selected = -1;
+      let selectedDomain = null;
+      let selectedDegree = -1;
+      for (let vertex = 0; vertex < CELL_COUNT; vertex += 1) {
+        if (values[vertex] !== 0) continue;
+        const domain = domains[vertex];
+        let degree = 0;
+        for (const neighbor of GRAPH[vertex]) if (values[neighbor] === 0) degree += 1;
+        if (selected === -1 || domain.length < selectedDomain.length ||
+            (domain.length === selectedDomain.length && degree > selectedDegree)) {
+          selected = vertex;
+          selectedDomain = domain;
+          selectedDegree = degree;
         }
-        const values = board.flat();
-        if (values.some((value) => !Number.isInteger(value) || value < 0 || value > 9)) {
-          throw new RangeError('Cada célula deve conter um inteiro entre 0 e 9.');
-        }
-        return values;
       }
+      if (selected === -1 || selectedDomain.length === 0) return false;
 
-      function findConflicts(board) {
-        const values = flatten(board);
-        const conflicts = new Set();
-        values.forEach((value, vertex) => {
-          if (value === 0) return;
-          for (const neighbor of GRAPH[vertex]) {
-            if (neighbor > vertex && values[neighbor] === value) {
-              conflicts.add(vertex);
-              conflicts.add(neighbor);
-            }
-          }
-        });
-        return conflicts;
-      }
-
-      function isSolved(board) {
-        return flatten(board).every((value) => value !== 0) && findConflicts(board).size === 0;
-      }
-
-      function availableColors(board, vertex) {
-        if (!Number.isInteger(vertex) || vertex < 0 || vertex >= CELL_COUNT) {
-          throw new RangeError('O vértice deve estar entre 0 e 80.');
+      for (const color of selectedDomain.slice()) {
+        metrics.attempts += 1;
+        values[selected] = color;
+        remaining -= 1;
+        const changed = [];
+        let consistent = true;
+        for (const neighbor of GRAPH[selected]) {
+          if (values[neighbor] !== 0 || !domains[neighbor].includes(color)) continue;
+          const previous = domains[neighbor];
+          const updated = previous.filter((candidate) => candidate !== color);
+          changed.push([neighbor, previous]);
+          domains[neighbor] = updated;
+          if (updated.length === 0) consistent = false;
         }
-        const values = flatten(board);
-        if (values[vertex] !== 0) return [];
-        const unavailable = new Set(GRAPH[vertex].map((neighbor) => values[neighbor]).filter(Boolean));
-        return ALL_VALUES.filter((color) => !unavailable.has(color));
+        path.push(selected);
+        if (consistent && search()) return true;
+        path.pop();
+        for (let index = changed.length - 1; index >= 0; index -= 1) {
+          const [neighbor, previous] = changed[index];
+          domains[neighbor] = previous;
+        }
+        values[selected] = 0;
+        remaining += 1;
+        metrics.backtracks += 1;
       }
+      return false;
+    }
 
-      function solve(board) {
-        const values = flatten(board);
-        const original = values.slice();
-        const metrics = { attempts: 0, backtracks: 0 };
-        if (findConflicts(board).size > 0) return { solution: null, ...metrics };
-
-        const domains = values.map((value) => value ? [value] : ALL_VALUES.slice());
-        for (let vertex = 0; vertex < CELL_COUNT; vertex += 1) {
-          if (values[vertex] === 0) continue;
-          for (const neighbor of GRAPH[vertex]) {
-            if (values[neighbor] === 0) {
-              domains[neighbor] = domains[neighbor].filter((candidate) => candidate !== values[vertex]);
-              if (domains[neighbor].length === 0) return { solution: null, ...metrics };
-            }
-          }
-        }
-        let remaining = values.reduce((total, value) => total + (value === 0 ? 1 : 0), 0);
-        const path = [];
-        let coloringOrder = [];
-
-        function search() {
-          if (remaining === 0) {
-            coloringOrder = path.slice();
-            return true;
-          }
-
-          let selected = -1;
-          let selectedDomain = null;
-          let selectedDegree = -1;
-          for (let vertex = 0; vertex < CELL_COUNT; vertex += 1) {
-            if (values[vertex] !== 0) continue;
-            const domain = domains[vertex];
-            let degree = 0;
-            for (const neighbor of GRAPH[vertex]) if (values[neighbor] === 0) degree += 1;
-            if (selected === -1 || domain.length < selectedDomain.length ||
-                (domain.length === selectedDomain.length && degree > selectedDegree)) {
-              selected = vertex;
-              selectedDomain = domain;
-              selectedDegree = degree;
-            }
-          }
-          if (selected === -1 || selectedDomain.length === 0) return false;
-
-          for (const color of selectedDomain.slice()) {
-            metrics.attempts += 1;
-            values[selected] = color;
-            remaining -= 1;
-            const changed = [];
-            let consistent = true;
-            for (const neighbor of GRAPH[selected]) {
-              if (values[neighbor] !== 0 || !domains[neighbor].includes(color)) continue;
-              const previous = domains[neighbor];
-              const updated = previous.filter((candidate) => candidate !== color);
-              changed.push([neighbor, previous]);
-              domains[neighbor] = updated;
-              if (updated.length === 0) consistent = false;
-            }
-            path.push(selected);
-            if (consistent && search()) return true;
-            path.pop();
-            for (let index = changed.length - 1; index >= 0; index -= 1) {
-              const [neighbor, previous] = changed[index];
-              domains[neighbor] = previous;
-            }
-            values[selected] = 0;
-            remaining += 1;
-            metrics.backtracks += 1;
-          }
-          return false;
-        }
-
-        if (!search()) return { solution: null, ...metrics };
-        for (let index = 0; index < CELL_COUNT; index += 1) {
-          if (original[index] && values[index] !== original[index]) {
-            return { solution: null, ...metrics };
-          }
-        }
-        const solution = Array.from({ length: SIZE }, (_, row) => values.slice(row * SIZE, (row + 1) * SIZE));
-        return { solution, coloringOrder, ...metrics };
+    if (!search()) return { solution: null, ...metrics };
+    for (let index = 0; index < CELL_COUNT; index += 1) {
+      if (original[index] && values[index] !== original[index]) {
+        return { solution: null, ...metrics };
       }
+    }
+    const solution = Array.from({ length: SIZE }, (_, row) => values.slice(row * SIZE, (row + 1) * SIZE));
+    return { solution, coloringOrder, ...metrics };
+  }
 
-      const api = { SIZE, CELL_COUNT, GRAPH, buildGraph, generatePuzzle, generateSolution, availableColors, findConflicts, isSolved, solve };
-      root.Sudoku = api;
-      if (typeof module !== 'undefined' && module.exports) module.exports = api;
-    }(typeof globalThis !== 'undefined' ? globalThis : this));
+  const api = { SIZE, CELL_COUNT, GRAPH, buildGraph, generatePuzzle, generateSolution, availableColors, findConflicts, isSolved, solve };
+  root.Sudoku = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+}(typeof globalThis !== 'undefined' ? globalThis : this));
 
     </script>
     <script>
-    'use strict';
+'use strict';
 
-    (function exposeGameModes(root, factory) {
-      const api = factory();
-      if (typeof module === 'object' && module.exports) module.exports = api;
-      if (root) root.GameModes = api;
-    }(typeof globalThis !== 'undefined' ? globalThis : this, function createGameModes() {
-      const MINI_REGIONS = Array.from({ length: 16 }, (_, index) => {
-        const row = Math.floor(index / 4);
-        const column = index % 4;
-        return Math.floor(row / 2) * 2 + Math.floor(column / 2);
+(function exposeGameModes(root, factory) {
+  const api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  if (root) root.GameModes = api;
+}(typeof globalThis !== 'undefined' ? globalThis : this, function createGameModes() {
+  const MINI_REGIONS = Array.from({ length: 16 }, (_, index) => {
+    const row = Math.floor(index / 4);
+    const column = index % 4;
+    return Math.floor(row / 2) * 2 + Math.floor(column / 2);
+  });
+
+  // Each three-row band uses the same connected, nine-cell region pattern.
+  const JIGSAW_BAND = ['AAABBBCCC', 'AABBBBCCC', 'AAAABBCCC'];
+  const JIGSAW_REGIONS = [];
+  for (let band = 0; band < 3; band += 1) {
+    for (let row = 0; row < 3; row += 1) {
+      for (let column = 0; column < 9; column += 1) {
+        JIGSAW_REGIONS.push(band * 3 + JIGSAW_BAND[row].charCodeAt(column) - 65);
+      }
+    }
+  }
+
+  const CLASSIC_REGIONS = Array.from({ length: 81 }, (_, index) => {
+    const row = Math.floor(index / 9);
+    const column = index % 9;
+    return Math.floor(row / 3) * 3 + Math.floor(column / 3);
+  });
+
+  const FREE_GRAPH_NODES = Array.from({ length: 12 }, (_, index) => {
+    const angle = -Math.PI / 2 + (2 * Math.PI * index) / 12;
+    const radius = index % 2 === 0 ? 0.42 : 0.48;
+    return {
+      x: Number((0.5 + radius * Math.cos(angle)).toFixed(4)),
+      y: Number((0.5 + radius * Math.sin(angle)).toFixed(4)),
+    };
+  });
+  const FREE_GRAPH_EDGES = [];
+  for (let vertex = 0; vertex < FREE_GRAPH_NODES.length; vertex += 1) {
+    FREE_GRAPH_EDGES.push([vertex, (vertex + 1) % FREE_GRAPH_NODES.length]);
+  }
+  // Chords add meaningful graph constraints while keeping the graph 4-colorable.
+  for (const [first, second] of [[0, 3], [2, 5], [4, 7], [6, 9], [8, 11], [10, 1]]) {
+    FREE_GRAPH_EDGES.push([first, second]);
+  }
+
+  const STAGES = [
+    {
+      id: 'mini', title: 'Mini 4×4', size: 4, colorCount: 4, kind: 'grid',
+      clueMin: 4, clueMax: 16, defaultClues: 8, regionMap: MINI_REGIONS,
+    },
+    {
+      id: 'jigsaw', title: 'Jigsaw 9×9', size: 9, colorCount: 9, kind: 'grid',
+      clueMin: 17, clueMax: 81, defaultClues: 36, regionMap: JIGSAW_REGIONS,
+    },
+    {
+      id: 'graph', title: 'Grafo Livre', size: 12, colorCount: 4, kind: 'graph',
+      clueMin: 0, clueMax: 0, defaultClues: 0,
+      nodes: FREE_GRAPH_NODES, edges: FREE_GRAPH_EDGES,
+    },
+  ];
+
+  const CLASSIC = {
+    id: 'classic', title: 'Sudoku Clássico 9×9', size: 9, colorCount: 9, kind: 'grid',
+    clueMin: 17, clueMax: 81, defaultClues: 36, regionMap: CLASSIC_REGIONS,
+  };
+
+  const MODES_BY_ID = new Map([...STAGES, CLASSIC].map((mode) => [mode.id, mode]));
+
+  function getMode(id) {
+    return MODES_BY_ID.get(id) || null;
+  }
+
+  function buildGraph(mode) {
+    if (!mode || !['grid', 'graph'].includes(mode.kind)) {
+      throw new TypeError('buildGraph espera um modo de grade ou de grafo.');
+    }
+    const vertexCount = mode.kind === 'graph' ? mode.nodes.length : mode.size * mode.size;
+    const adjacency = Array.from({ length: vertexCount }, () => new Set());
+    const addEdge = (first, second) => {
+      if (!Number.isInteger(first) || !Number.isInteger(second)
+        || first < 0 || second < 0 || first >= vertexCount || second >= vertexCount) {
+        throw new RangeError('A aresta contém um índice de vértice inválido.');
+      }
+      if (first === second) return;
+      adjacency[first].add(second);
+      adjacency[second].add(first);
+    };
+
+    if (mode.kind === 'graph') {
+      for (const edge of mode.edges || []) {
+        if (!Array.isArray(edge) || edge.length !== 2) throw new TypeError('Cada aresta deve ser um par de índices.');
+        addEdge(edge[0], edge[1]);
+      }
+    } else {
+      const { size, regionMap } = mode;
+      if (!Number.isInteger(size) || size < 1 || !Array.isArray(regionMap) || regionMap.length !== vertexCount) {
+        throw new TypeError('O modo de grade precisa de size e regionMap compatíveis.');
+      }
+      for (let first = 0; first < vertexCount; first += 1) {
+        const row = Math.floor(first / size);
+        const column = first % size;
+        for (let second = first + 1; second < vertexCount; second += 1) {
+          const otherRow = Math.floor(second / size);
+          const otherColumn = second % size;
+          if (row === otherRow || column === otherColumn || regionMap[first] === regionMap[second]) {
+            addEdge(first, second);
+          }
+        }
+      }
+    }
+    return adjacency.map((neighbors) => [...neighbors].sort((a, b) => a - b));
+  }
+
+  function flattenValues(values) {
+    if (!Array.isArray(values)) throw new TypeError('values deve ser um array.');
+    const nested = values.length > 0 && Array.isArray(values[0]);
+    if (!nested) return { flat: values.slice(), nested: false, rowLength: 0 };
+    const rowLength = values[0].length;
+    if (values.some((row) => !Array.isArray(row) || row.length !== rowLength)) {
+      throw new TypeError('O tabuleiro 2D deve ser retangular.');
+    }
+    return { flat: values.flat(), nested: true, rowLength };
+  }
+
+  function restoreShape(flat, shape) {
+    if (!shape.nested) return flat;
+    const rows = [];
+    for (let offset = 0; offset < flat.length; offset += shape.rowLength) {
+      rows.push(flat.slice(offset, offset + shape.rowLength));
+    }
+    return rows;
+  }
+
+  function graphNeighbors(graph) {
+    const adjacency = Array.isArray(graph) ? graph : graph && (graph.adjacency || graph.neighbors);
+    if (!Array.isArray(adjacency)) throw new TypeError('graph deve ser uma lista de adjacências.');
+    return adjacency;
+  }
+
+  function findConflicts(values, graph) {
+    const { flat } = flattenValues(values);
+    const adjacency = graphNeighbors(graph);
+    if (flat.length !== adjacency.length) throw new RangeError('values e graph devem ter o mesmo número de vértices.');
+    const conflicts = new Set();
+    for (let vertex = 0; vertex < adjacency.length; vertex += 1) {
+      const value = flat[vertex];
+      if (value === 0 || value == null) continue;
+      for (const neighbor of adjacency[vertex]) {
+        if (neighbor > vertex && flat[neighbor] === value) {
+          conflicts.add(vertex);
+          conflicts.add(neighbor);
+        }
+      }
+    }
+    return conflicts;
+  }
+
+  function availableColors(values, graph, vertex, colorCount) {
+    const { flat } = flattenValues(values);
+    const adjacency = graphNeighbors(graph);
+    if (flat.length !== adjacency.length) throw new RangeError('values e graph devem ter o mesmo número de vértices.');
+    if (!Number.isInteger(vertex) || vertex < 0 || vertex >= flat.length) throw new RangeError('Vértice inválido.');
+    if (!Number.isInteger(colorCount) || colorCount < 1) throw new RangeError('colorCount deve ser um inteiro positivo.');
+    const blocked = new Set();
+    for (const neighbor of adjacency[vertex]) {
+      const value = flat[neighbor];
+      if (Number.isInteger(value) && value >= 1 && value <= colorCount) blocked.add(value);
+    }
+    const colors = [];
+    for (let color = 1; color <= colorCount; color += 1) {
+      if (!blocked.has(color)) colors.push(color);
+    }
+    return colors;
+  }
+
+  function solveGraph(values, graph, colorCount) {
+    const shape = flattenValues(values);
+    const assignment = shape.flat;
+    const adjacency = graphNeighbors(graph);
+    if (assignment.length !== adjacency.length) throw new RangeError('values e graph devem ter o mesmo número de vértices.');
+    if (!Number.isInteger(colorCount) || colorCount < 1) throw new RangeError('colorCount deve ser um inteiro positivo.');
+    if (assignment.some((value) => value !== 0 && value != null
+      && (!Number.isInteger(value) || value < 1 || value > colorCount))) return null;
+    if (findConflicts(assignment, adjacency).size > 0) return null;
+
+    const current = assignment.map((value) => value == null ? 0 : value);
+    const degrees = adjacency.map((neighbors) => new Set(neighbors).size);
+
+    function search(remaining) {
+      if (remaining === 0) return true;
+      let selected = -1;
+      let candidates = null;
+      let selectedDegree = -1;
+      for (let vertex = 0; vertex < current.length; vertex += 1) {
+        if (current[vertex] !== 0) continue;
+        const available = availableColors(current, adjacency, vertex, colorCount);
+        if (available.length === 0) return false;
+        const degree = degrees[vertex];
+        if (candidates === null || available.length < candidates.length
+          || (available.length === candidates.length && degree > selectedDegree)) {
+          selected = vertex;
+          candidates = available;
+          selectedDegree = degree;
+        }
+      }
+      if (selected < 0) return true;
+
+      // Forward checking: after each tentative color, every uncolored neighbor must retain a color.
+      for (const color of candidates) {
+        current[selected] = color;
+        let viable = true;
+        for (const neighbor of adjacency[selected]) {
+          if (current[neighbor] === 0
+            && availableColors(current, adjacency, neighbor, colorCount).length === 0) {
+            viable = false;
+            break;
+          }
+        }
+        if (viable && search(remaining - 1)) return true;
+        current[selected] = 0;
+      }
+      return false;
+    }
+
+    const blankCount = current.reduce((count, value) => count + (value === 0 ? 1 : 0), 0);
+    if (!search(blankCount)) return null;
+    return restoreShape(current, shape);
+  }
+
+  function shuffledIndices(length, random) {
+    const indices = Array.from({ length }, (_, index) => index);
+    for (let index = length - 1; index > 0; index -= 1) {
+      const sample = Number(random());
+      const normalized = Number.isFinite(sample) ? Math.min(Math.max(sample, 0), 1 - Number.EPSILON) : 0;
+      const other = Math.floor(normalized * (index + 1));
+      [indices[index], indices[other]] = [indices[other], indices[index]];
+    }
+    return indices;
+  }
+
+  function generatePuzzle(mode, clueCount, random = Math.random) {
+    if (!mode || !['grid', 'graph'].includes(mode.kind)) throw new TypeError('Modo inválido.');
+    if (typeof random !== 'function') throw new TypeError('random deve ser uma função.');
+    const size = mode.kind === 'graph' ? mode.nodes.length : mode.size;
+    const vertexCount = size * (mode.kind === 'grid' ? size : 1);
+    const givens = new Set();
+    if (mode.kind === 'graph') {
+      return { puzzle: Array(vertexCount).fill(0), solution: null, givens };
+    }
+    if (!Number.isInteger(clueCount) || clueCount < mode.clueMin || clueCount > mode.clueMax) {
+      throw new RangeError(`clueCount deve estar entre ${mode.clueMin} e ${mode.clueMax}.`);
+    }
+    const graph = buildGraph(mode);
+    const solution = solveGraph(Array(vertexCount).fill(0), graph, mode.colorCount);
+    if (!solution) throw new Error(`Não foi possível colorir o modo ${mode.id}.`);
+    for (const index of shuffledIndices(vertexCount, random).slice(0, clueCount)) givens.add(index);
+    const puzzle = solution.map((value, index) => givens.has(index) ? value : 0);
+    const toGrid = (flat) => Array.from({ length: size }, (_, row) => flat.slice(row * size, (row + 1) * size));
+    return { puzzle: toGrid(puzzle), solution: toGrid(solution), givens };
+  }
+
+  return {
+    STAGES,
+    CLASSIC,
+    getMode,
+    buildGraph,
+    findConflicts,
+    availableColors,
+    solveGraph,
+    generatePuzzle,
+  };
+}));
+
+    </script>
+    <script>
+(function () {
+  'use strict';
+
+  const MODES = window.GameModes;
+  const boardElement = document.getElementById('sudoku-board');
+  const freeGraphElement = document.getElementById('free-graph-board');
+  const clueSlider = document.getElementById('clue-count');
+  const clueOutput = document.getElementById('clue-output');
+  const generateButton = document.getElementById('generate-button');
+  const solveButton = document.getElementById('solve-button');
+  const resetButton = document.getElementById('reset-button');
+  const graphView = document.getElementById('graph-view');
+  const numberPad = document.getElementById('number-pad');
+  const eraseKey = document.getElementById('erase-key');
+  const numberPadHint = document.getElementById('number-pad-hint');
+  const xrayToggle = document.getElementById('xray-toggle');
+  const phaseButtons = [...document.querySelectorAll('[data-phase]')];
+  const cells = [];
+  const stageIds = MODES.STAGES.map((stage) => stage.id);
+  const phaseToMode = { mini: 'mini', jigsaw: 'jigsaw', free: 'graph', classic: 'classic' };
+  const solvedStorageKey = 'sudoku-graph-lab-completed-stages-v1';
+  let completedStages = new Set();
+  let mode = MODES.getMode('mini');
+  let graph = MODES.buildGraph(mode);
+  let values = [];
+  let puzzle = [];
+  let givens = new Set();
+  let solvedVertices = new Set();
+  let selected = null;
+  let busy = false;
+  let xrayActive = false;
+
+  try {
+    const saved = JSON.parse(localStorage.getItem(solvedStorageKey) || '{}');
+    completedStages = new Set(Array.isArray(saved.completed) ? saved.completed.filter((id) => stageIds.includes(id)) : []);
+  } catch (_) {
+    completedStages = new Set();
+  }
+
+  function setText(id, value) {
+    const element = document.getElementById(id);
+    if (element) element.textContent = value;
+  }
+
+  function setStatus(label, state = '') {
+    const pill = document.getElementById('status-pill');
+    pill.className = `status-pill ${state}`.trim();
+    setText('status-text', label);
+  }
+
+  function valueCount() {
+    return values.length;
+  }
+
+  function currentConflicts(board = values) {
+    return MODES.findConflicts(board, graph);
+  }
+
+  function availableColors(vertex, board = values) {
+    return MODES.availableColors(board, graph, vertex, mode.colorCount);
+  }
+
+  function solved(board = values) {
+    return board.length === valueCount() && board.every((value) => value > 0) && currentConflicts(board).size === 0;
+  }
+
+  function stageIndex() {
+    return stageIds.indexOf(mode.id);
+  }
+
+  function saveProgress() {
+    try {
+      localStorage.setItem(solvedStorageKey, JSON.stringify({ completed: [...completedStages] }));
+    } catch (_) {
+      // The current session still retains progress when storage is unavailable.
+    }
+  }
+
+  function updatePhaseButtons() {
+    phaseButtons.forEach((button) => {
+      const modeId = phaseToMode[button.dataset.phase];
+      button.disabled = busy;
+      button.classList.toggle('active', modeId === mode.id);
+      button.classList.toggle('complete', completedStages.has(modeId));
+      if (modeId === mode.id) button.setAttribute('aria-current', 'step');
+      else button.removeAttribute('aria-current');
+    });
+    const progress = document.getElementById('phase-progress');
+    if (mode.id === 'classic') {
+      progress.textContent = 'Modo clássico livre; ele não altera a conclusão das outras modalidades.';
+    } else if (completedStages.has(mode.id)) {
+      progress.textContent = `${mode.title} concluído. Você pode continuar em qualquer modalidade.`;
+    } else if (mode.id === 'graph') {
+      progress.textContent = 'Pinte os nós sem repetir cores entre vértices conectados. Todas as modalidades estão liberadas.';
+    } else {
+      progress.textContent = 'Todas as modalidades estão liberadas. Jogue em qualquer ordem.';
+    }
+  }
+
+  function registerCompletion() {
+    if (!stageIds.includes(mode.id) || !solved() || completedStages.has(mode.id)) return;
+    completedStages.add(mode.id);
+    saveProgress();
+    updatePhaseButtons();
+  }
+
+  function setBusy(value) {
+    busy = value;
+    generateButton.disabled = value;
+    solveButton.disabled = value;
+    resetButton.disabled = value;
+    clueSlider.disabled = value || mode.kind === 'graph';
+    xrayToggle.disabled = value;
+    updatePhaseButtons();
+    refreshActionButtons();
+  }
+
+  function vertexLabel(index) {
+    if (mode.kind === 'graph') return `Nó ${index + 1}`;
+    const row = Math.floor(index / mode.size) + 1;
+    const column = (index % mode.size) + 1;
+    return `Vértice ${index + 1}, linha ${row}, coluna ${column}`;
+  }
+
+  function cellLabel(index) {
+    const value = values[index] || 0;
+    const origin = givens.has(index) ? ', pista original' : (solvedVertices.has(index) ? ', calculado pelo solucionador' : '');
+    const conflict = currentConflicts().has(index) ? ', em conflito com um vizinho' : '';
+    return `${vertexLabel(index)}: ${value || 'vazio'}${origin}${conflict}`;
+  }
+
+  function refreshActionButtons() {
+    const locked = selected === null || busy || givens.has(selected);
+    numberPad.querySelectorAll('button[data-value]').forEach((button) => {
+      button.disabled = locked;
+    });
+    eraseKey.disabled = locked;
+    if (busy) numberPadHint.textContent = 'Aguarde a conclusão da coloração.';
+    else if (selected === null) numberPadHint.textContent = 'Selecione uma célula ou nó editável.';
+    else if (givens.has(selected)) numberPadHint.textContent = 'Esta pista original não pode ser alterada.';
+    else numberPadHint.textContent = `${vertexLabel(selected)} · cores disponíveis: ${availableColors(selected).join(', ') || 'nenhuma'}.`;
+  }
+
+  function buildNumberPad() {
+    numberPad.dataset.colors = String(mode.colorCount);
+    numberPad.setAttribute('aria-label', `Cores de 1 a ${mode.colorCount}`);
+    document.getElementById('number-pad-wrap').setAttribute('aria-label', 'Paleta de cores');
+    document.getElementById('number-pad-label').textContent = `ESCOLHA UMA COR · ${mode.colorCount} DISPONÍVEIS`;
+    const keys = Array.from({ length: mode.colorCount }, (_, index) => {
+      const value = index + 1;
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'number-key';
+      button.dataset.value = String(value);
+      button.setAttribute('aria-label', `Inserir cor ${value}`);
+      button.textContent = String(value);
+      return button;
+    });
+    numberPad.replaceChildren(...keys, eraseKey);
+    document.querySelector('.keyboard-hint').innerHTML = `Selecione um vértice e use a paleta ou as teclas <kbd>1</kbd>–<kbd>${mode.colorCount}</kbd>. Apague com <kbd>Backspace</kbd> ou <kbd>Delete</kbd>.`;
+    refreshActionButtons();
+  }
+
+  function updateControls() {
+    const isGraph = mode.kind === 'graph';
+    const rangeLabel = document.querySelector('.range-label');
+    const rangeEnds = document.querySelector('.range-ends');
+    rangeLabel.hidden = isGraph;
+    clueSlider.hidden = isGraph;
+    rangeEnds.hidden = isGraph;
+    clueSlider.min = String(mode.clueMin);
+    clueSlider.max = String(mode.clueMax);
+    clueSlider.value = String(isGraph ? 0 : mode.defaultClues);
+    clueSlider.disabled = isGraph || busy;
+    clueOutput.value = isGraph ? '—' : String(mode.defaultClues);
+    document.querySelector('.range-ends span:first-child').textContent = `${mode.clueMin} · MÍNIMO`;
+    document.querySelector('.range-ends span:last-child').textContent = `${mode.clueMax} · MÁXIMO`;
+    generateButton.hidden = isGraph;
+    const clueHint = document.getElementById('clue-hint');
+    clueHint.hidden = mode.id !== 'jigsaw' && !isGraph;
+    clueHint.textContent = isGraph
+      ? 'Grafo sem pistas: escolha as cores manualmente ou use o solucionador.'
+      : 'As fronteiras assimétricas ficam ocultas até ativar o Raio-X acima do tabuleiro.';
+    xrayToggle.hidden = mode.id !== 'jigsaw';
+    xrayActive = false;
+    boardElement.classList.remove('xray-active');
+    xrayToggle.setAttribute('aria-pressed', 'false');
+    xrayToggle.textContent = 'Ativar Raio-X';
+    boardElement.hidden = isGraph;
+    freeGraphElement.toggleAttribute('hidden', !isGraph);
+    document.querySelector('.workspace').classList.toggle('free-mode', isGraph);
+    document.querySelector('.graph-panel').hidden = isGraph;
+    document.getElementById('board-title').textContent = mode.title;
+    document.getElementById('stage-index').textContent = mode.id === 'classic' ? 'CL' : String(stageIndex() + 1).padStart(2, '0');
+    boardElement.setAttribute('aria-label', `${mode.title}, tabuleiro de ${mode.size} por ${mode.size}`);
+    setText('graph-caption', 'Selecione qualquer vértice para inspecionar suas conexões.');
+    setText('graph-legend', `Cores 1–${mode.colorCount} = valores · contorno vermelho = conflito · cinza = vazio`);
+    document.querySelector('.footer').innerHTML = 'MRV · GRAU · FORWARD CHECKING <span>—</span> COLORAÇÃO POR GRAFO';
+    buildNumberPad();
+  }
+
+  function configureBoard(puzzleData) {
+    puzzle = Array.isArray(puzzleData.puzzle[0]) ? puzzleData.puzzle.flat() : puzzleData.puzzle.slice();
+    values = puzzle.slice();
+    givens = new Set(puzzleData.givens);
+    solvedVertices = new Set();
+    selected = values.findIndex((value, index) => !givens.has(index));
+    if (selected < 0 && values.length) selected = 0;
+    cells.length = 0;
+    boardElement.replaceChildren();
+    if (mode.kind === 'grid') {
+      boardElement.style.gridTemplateColumns = `repeat(${mode.size}, minmax(0, 1fr))`;
+      boardElement.dataset.size = String(mode.size);
+      boardElement.classList.toggle('jigsaw-board', mode.id === 'jigsaw');
+      for (let index = 0; index < values.length; index += 1) {
+        const row = Math.floor(index / mode.size);
+        const column = index % mode.size;
+        const cell = document.createElement('button');
+        cell.type = 'button';
+        cell.className = 'cell';
+        cell.setAttribute('role', 'gridcell');
+        cell.setAttribute('aria-rowindex', String(row + 1));
+        cell.setAttribute('aria-colindex', String(column + 1));
+        if (givens.has(index)) cell.classList.add('given');
+        if (column < mode.size - 1 && mode.regionMap[index] !== mode.regionMap[index + 1]) cell.classList.add('region-right');
+        if (row < mode.size - 1 && mode.regionMap[index] !== mode.regionMap[index + mode.size]) cell.classList.add('region-bottom');
+        cell.addEventListener('click', () => selectVertex(index));
+        boardElement.append(cell);
+        cells.push(cell);
+      }
+    } else {
+      boardElement.classList.remove('jigsaw-board');
+      boardElement.removeAttribute('data-size');
+    }
+    setText('elapsed-time', '—');
+    render();
+    updateGraph();
+    setText('board-message', mode.kind === 'graph'
+      ? 'Grafo livre: selecione um nó e atribua uma cor.'
+      : `Puzzle carregado com ${givens.size} pistas. Selecione uma célula para inspecionar o grafo.`);
+  }
+
+  function loadMode(modeId) {
+    const nextMode = MODES.getMode(modeId);
+    if (!nextMode || busy) return;
+    mode = nextMode;
+    graph = MODES.buildGraph(mode);
+    const generated = MODES.generatePuzzle(mode, mode.kind === 'graph' ? 0 : mode.defaultClues);
+    setStatus('PRONTO');
+    configureBoard(generated);
+    updateControls();
+    updatePhaseButtons();
+  }
+
+  function createSvgElement(tag, attributes = {}) {
+    const element = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    Object.entries(attributes).forEach(([name, value]) => element.setAttribute(name, String(value)));
+    return element;
+  }
+
+  function renderGrid(board, conflicts) {
+    cells.forEach((cell, index) => {
+      const value = board[index] || 0;
+      const isPeer = selected !== null && graph[selected].includes(index);
+      cell.textContent = value || '';
+      cell.dataset.value = value || '';
+      cell.classList.toggle('conflict', conflicts.has(index));
+      cell.classList.toggle('selected', selected === index);
+      cell.classList.toggle('peer', isPeer);
+      cell.classList.toggle('peer-filled', isPeer && value !== 0);
+      cell.classList.toggle('peer-empty', isPeer && value === 0);
+      cell.classList.toggle('solved', solvedVertices.has(index));
+      cell.classList.toggle('given', givens.has(index));
+      cell.classList.toggle('xray-peer', mode.id === 'mini' && selected !== null && isPeer);
+      cell.setAttribute('aria-label', cellLabel(index));
+      cell.setAttribute('aria-selected', String(selected === index));
+      cell.setAttribute('aria-readonly', String(givens.has(index)));
+    });
+  }
+
+  function renderFreeGraph(board, conflicts) {
+    const nodePositions = mode.nodes;
+    freeGraphElement.replaceChildren();
+    const edges = createSvgElement('g', { 'aria-hidden': 'true' });
+    graph.forEach((neighbors, vertex) => neighbors.forEach((neighbor) => {
+      if (neighbor <= vertex) return;
+      const first = nodePositions[vertex];
+      const second = nodePositions[neighbor];
+      const sharedValueConflict = board[vertex] > 0 && board[vertex] === board[neighbor];
+      const line = createSvgElement('line', {
+        x1: first.x * 520, y1: first.y * 400, x2: second.x * 520, y2: second.y * 400,
+        class: `free-edge${vertex === selected || neighbor === selected ? ' active' : ''}${sharedValueConflict ? ' conflict' : ''}`,
       });
-
-      // Each three-row band uses the same connected, nine-cell region pattern.
-      const JIGSAW_BAND = ['AAABBBCCC', 'AABBBBCCC', 'AAAABBCCC'];
-      const JIGSAW_REGIONS = [];
-      for (let band = 0; band < 3; band += 1) {
-        for (let row = 0; row < 3; row += 1) {
-          for (let column = 0; column < 9; column += 1) {
-            JIGSAW_REGIONS.push(band * 3 + JIGSAW_BAND[row].charCodeAt(column) - 65);
-          }
-        }
-      }
-
-      const CLASSIC_REGIONS = Array.from({ length: 81 }, (_, index) => {
-        const row = Math.floor(index / 9);
-        const column = index % 9;
-        return Math.floor(row / 3) * 3 + Math.floor(column / 3);
-      });
-
-      const FREE_GRAPH_NODES = Array.from({ length: 12 }, (_, index) => {
-        const angle = -Math.PI / 2 + (2 * Math.PI * index) / 12;
-        const radius = index % 2 === 0 ? 0.42 : 0.48;
-        return {
-          x: Number((0.5 + radius * Math.cos(angle)).toFixed(4)),
-          y: Number((0.5 + radius * Math.sin(angle)).toFixed(4)),
-        };
-      });
-      const FREE_GRAPH_EDGES = [];
-      for (let vertex = 0; vertex < FREE_GRAPH_NODES.length; vertex += 1) {
-        FREE_GRAPH_EDGES.push([vertex, (vertex + 1) % FREE_GRAPH_NODES.length]);
-      }
-      // Chords add meaningful graph constraints while keeping the graph 4-colorable.
-      for (const [first, second] of [[0, 3], [2, 5], [4, 7], [6, 9], [8, 11], [10, 1]]) {
-        FREE_GRAPH_EDGES.push([first, second]);
-      }
-
-      const STAGES = [
-        {
-          id: 'mini', title: 'Mini 4×4', size: 4, colorCount: 4, kind: 'grid',
-          clueMin: 4, clueMax: 16, defaultClues: 8, regionMap: MINI_REGIONS,
-        },
-        {
-          id: 'jigsaw', title: 'Jigsaw 9×9', size: 9, colorCount: 9, kind: 'grid',
-          clueMin: 17, clueMax: 81, defaultClues: 36, regionMap: JIGSAW_REGIONS,
-        },
-        {
-          id: 'graph', title: 'Grafo Livre', size: 12, colorCount: 4, kind: 'graph',
-          clueMin: 0, clueMax: 0, defaultClues: 0,
-          nodes: FREE_GRAPH_NODES, edges: FREE_GRAPH_EDGES,
-        },
-      ];
-
-      const CLASSIC = {
-        id: 'classic', title: 'Sudoku Clássico 9×9', size: 9, colorCount: 9, kind: 'grid',
-        clueMin: 17, clueMax: 81, defaultClues: 36, regionMap: CLASSIC_REGIONS,
-      };
-
-      const MODES_BY_ID = new Map([...STAGES, CLASSIC].map((mode) => [mode.id, mode]));
-
-      function getMode(id) {
-        return MODES_BY_ID.get(id) || null;
-      }
-
-      function buildGraph(mode) {
-        if (!mode || !['grid', 'graph'].includes(mode.kind)) {
-          throw new TypeError('buildGraph espera um modo de grade ou de grafo.');
-        }
-        const vertexCount = mode.kind === 'graph' ? mode.nodes.length : mode.size * mode.size;
-        const adjacency = Array.from({ length: vertexCount }, () => new Set());
-        const addEdge = (first, second) => {
-          if (!Number.isInteger(first) || !Number.isInteger(second)
-            || first < 0 || second < 0 || first >= vertexCount || second >= vertexCount) {
-            throw new RangeError('A aresta contém um índice de vértice inválido.');
-          }
-          if (first === second) return;
-          adjacency[first].add(second);
-          adjacency[second].add(first);
-        };
-
-        if (mode.kind === 'graph') {
-          for (const edge of mode.edges || []) {
-            if (!Array.isArray(edge) || edge.length !== 2) throw new TypeError('Cada aresta deve ser um par de índices.');
-            addEdge(edge[0], edge[1]);
-          }
-        } else {
-          const { size, regionMap } = mode;
-          if (!Number.isInteger(size) || size < 1 || !Array.isArray(regionMap) || regionMap.length !== vertexCount) {
-            throw new TypeError('O modo de grade precisa de size e regionMap compatíveis.');
-          }
-          for (let first = 0; first < vertexCount; first += 1) {
-            const row = Math.floor(first / size);
-            const column = first % size;
-            for (let second = first + 1; second < vertexCount; second += 1) {
-              const otherRow = Math.floor(second / size);
-              const otherColumn = second % size;
-              if (row === otherRow || column === otherColumn || regionMap[first] === regionMap[second]) {
-                addEdge(first, second);
-              }
-            }
-          }
-        }
-        return adjacency.map((neighbors) => [...neighbors].sort((a, b) => a - b));
-      }
-
-      function flattenValues(values) {
-        if (!Array.isArray(values)) throw new TypeError('values deve ser um array.');
-        const nested = values.length > 0 && Array.isArray(values[0]);
-        if (!nested) return { flat: values.slice(), nested: false, rowLength: 0 };
-        const rowLength = values[0].length;
-        if (values.some((row) => !Array.isArray(row) || row.length !== rowLength)) {
-          throw new TypeError('O tabuleiro 2D deve ser retangular.');
-        }
-        return { flat: values.flat(), nested: true, rowLength };
-      }
-
-      function restoreShape(flat, shape) {
-        if (!shape.nested) return flat;
-        const rows = [];
-        for (let offset = 0; offset < flat.length; offset += shape.rowLength) {
-          rows.push(flat.slice(offset, offset + shape.rowLength));
-        }
-        return rows;
-      }
-
-      function graphNeighbors(graph) {
-        const adjacency = Array.isArray(graph) ? graph : graph && (graph.adjacency || graph.neighbors);
-        if (!Array.isArray(adjacency)) throw new TypeError('graph deve ser uma lista de adjacências.');
-        return adjacency;
-      }
-
-      function findConflicts(values, graph) {
-        const { flat } = flattenValues(values);
-        const adjacency = graphNeighbors(graph);
-        if (flat.length !== adjacency.length) throw new RangeError('values e graph devem ter o mesmo número de vértices.');
-        const conflicts = new Set();
-        for (let vertex = 0; vertex < adjacency.length; vertex += 1) {
-          const value = flat[vertex];
-          if (value === 0 || value == null) continue;
-          for (const neighbor of adjacency[vertex]) {
-            if (neighbor > vertex && flat[neighbor] === value) {
-              conflicts.add(vertex);
-              conflicts.add(neighbor);
-            }
-          }
-        }
-        return conflicts;
-      }
-
-      function availableColors(values, graph, vertex, colorCount) {
-        const { flat } = flattenValues(values);
-        const adjacency = graphNeighbors(graph);
-        if (flat.length !== adjacency.length) throw new RangeError('values e graph devem ter o mesmo número de vértices.');
-        if (!Number.isInteger(vertex) || vertex < 0 || vertex >= flat.length) throw new RangeError('Vértice inválido.');
-        if (!Number.isInteger(colorCount) || colorCount < 1) throw new RangeError('colorCount deve ser um inteiro positivo.');
-        const blocked = new Set();
-        for (const neighbor of adjacency[vertex]) {
-          const value = flat[neighbor];
-          if (Number.isInteger(value) && value >= 1 && value <= colorCount) blocked.add(value);
-        }
-        const colors = [];
-        for (let color = 1; color <= colorCount; color += 1) {
-          if (!blocked.has(color)) colors.push(color);
-        }
-        return colors;
-      }
-
-      function solveGraph(values, graph, colorCount) {
-        const shape = flattenValues(values);
-        const assignment = shape.flat;
-        const adjacency = graphNeighbors(graph);
-        if (assignment.length !== adjacency.length) throw new RangeError('values e graph devem ter o mesmo número de vértices.');
-        if (!Number.isInteger(colorCount) || colorCount < 1) throw new RangeError('colorCount deve ser um inteiro positivo.');
-        if (assignment.some((value) => value !== 0 && value != null
-          && (!Number.isInteger(value) || value < 1 || value > colorCount))) return null;
-        if (findConflicts(assignment, adjacency).size > 0) return null;
-
-        const current = assignment.map((value) => value == null ? 0 : value);
-        const degrees = adjacency.map((neighbors) => new Set(neighbors).size);
-
-        function search(remaining) {
-          if (remaining === 0) return true;
-          let selected = -1;
-          let candidates = null;
-          let selectedDegree = -1;
-          for (let vertex = 0; vertex < current.length; vertex += 1) {
-            if (current[vertex] !== 0) continue;
-            const available = availableColors(current, adjacency, vertex, colorCount);
-            if (available.length === 0) return false;
-            const degree = degrees[vertex];
-            if (candidates === null || available.length < candidates.length
-              || (available.length === candidates.length && degree > selectedDegree)) {
-              selected = vertex;
-              candidates = available;
-              selectedDegree = degree;
-            }
-          }
-          if (selected < 0) return true;
-
-          // Forward checking: after each tentative color, every uncolored neighbor must retain a color.
-          for (const color of candidates) {
-            current[selected] = color;
-            let viable = true;
-            for (const neighbor of adjacency[selected]) {
-              if (current[neighbor] === 0
-                && availableColors(current, adjacency, neighbor, colorCount).length === 0) {
-                viable = false;
-                break;
-              }
-            }
-            if (viable && search(remaining - 1)) return true;
-            current[selected] = 0;
-          }
-          return false;
-        }
-
-        const blankCount = current.reduce((count, value) => count + (value === 0 ? 1 : 0), 0);
-        if (!search(blankCount)) return null;
-        return restoreShape(current, shape);
-      }
-
-      function shuffledIndices(length, random) {
-        const indices = Array.from({ length }, (_, index) => index);
-        for (let index = length - 1; index > 0; index -= 1) {
-          const sample = Number(random());
-          const normalized = Number.isFinite(sample) ? Math.min(Math.max(sample, 0), 1 - Number.EPSILON) : 0;
-          const other = Math.floor(normalized * (index + 1));
-          [indices[index], indices[other]] = [indices[other], indices[index]];
-        }
-        return indices;
-      }
-
-      function generatePuzzle(mode, clueCount, random = Math.random) {
-        if (!mode || !['grid', 'graph'].includes(mode.kind)) throw new TypeError('Modo inválido.');
-        if (typeof random !== 'function') throw new TypeError('random deve ser uma função.');
-        const size = mode.kind === 'graph' ? mode.nodes.length : mode.size;
-        const vertexCount = size * (mode.kind === 'grid' ? size : 1);
-        const givens = new Set();
-        if (mode.kind === 'graph') {
-          return { puzzle: Array(vertexCount).fill(0), solution: null, givens };
-        }
-        if (!Number.isInteger(clueCount) || clueCount < mode.clueMin || clueCount > mode.clueMax) {
-          throw new RangeError(`clueCount deve estar entre ${mode.clueMin} e ${mode.clueMax}.`);
-        }
-        const graph = buildGraph(mode);
-        const solution = solveGraph(Array(vertexCount).fill(0), graph, mode.colorCount);
-        if (!solution) throw new Error(`Não foi possível colorir o modo ${mode.id}.`);
-        for (const index of shuffledIndices(vertexCount, random).slice(0, clueCount)) givens.add(index);
-        const puzzle = solution.map((value, index) => givens.has(index) ? value : 0);
-        const toGrid = (flat) => Array.from({ length: size }, (_, row) => flat.slice(row * size, (row + 1) * size));
-        return { puzzle: toGrid(puzzle), solution: toGrid(solution), givens };
-      }
-
-      return {
-        STAGES,
-        CLASSIC,
-        getMode,
-        buildGraph,
-        findConflicts,
-        availableColors,
-        solveGraph,
-        generatePuzzle,
-      };
+      edges.append(line);
     }));
-
-    </script>
-    <script>
-    (function () {
-      'use strict';
-
-      const MODES = window.GameModes;
-      const boardElement = document.getElementById('sudoku-board');
-      const freeGraphElement = document.getElementById('free-graph-board');
-      const clueSlider = document.getElementById('clue-count');
-      const clueOutput = document.getElementById('clue-output');
-      const generateButton = document.getElementById('generate-button');
-      const solveButton = document.getElementById('solve-button');
-      const resetButton = document.getElementById('reset-button');
-      const graphView = document.getElementById('graph-view');
-      const numberPad = document.getElementById('number-pad');
-      const eraseKey = document.getElementById('erase-key');
-      const numberPadHint = document.getElementById('number-pad-hint');
-      const xrayToggle = document.getElementById('xray-toggle');
-      const phaseButtons = [...document.querySelectorAll('[data-phase]')];
-      const cells = [];
-      const stageIds = MODES.STAGES.map((stage) => stage.id);
-      const phaseToMode = { mini: 'mini', jigsaw: 'jigsaw', free: 'graph', classic: 'classic' };
-      const phaseForMode = { mini: 'mini', jigsaw: 'jigsaw', graph: 'free', classic: 'classic' };
-      const solvedStorageKey = 'sudoku-graph-lab-completed-stages-v1';
-      let completedStages = new Set();
-      let unlockedStages = new Set(['mini']);
-      let mode = MODES.getMode('mini');
-      let graph = MODES.buildGraph(mode);
-      let values = [];
-      let puzzle = [];
-      let givens = new Set();
-      let solvedVertices = new Set();
-      let selected = null;
-      let busy = false;
-      let xrayActive = false;
-
-      try {
-        const saved = JSON.parse(localStorage.getItem(solvedStorageKey) || '{}');
-        completedStages = new Set(Array.isArray(saved.completed) ? saved.completed.filter((id) => stageIds.includes(id)) : []);
-        unlockedStages = new Set(['mini', ...completedStages]);
-        for (let index = 0; index < stageIds.length; index += 1) {
-          if (completedStages.has(stageIds[index]) && stageIds[index + 1]) unlockedStages.add(stageIds[index + 1]);
+    freeGraphElement.append(edges);
+    nodePositions.forEach((position, vertex) => {
+      const value = board[vertex] || 0;
+      const group = createSvgElement('g', {
+        class: `free-node${selected === vertex ? ' selected' : ''}${conflicts.has(vertex) ? ' conflict' : ''}${value ? ` color-${value}` : ''}`,
+        tabindex: '0', role: 'button', 'data-vertex': vertex,
+        'aria-pressed': String(selected === vertex), 'aria-label': `${cellLabel(vertex)}${selected === vertex ? ', selecionado' : ''}`,
+      });
+      const x = position.x * 520;
+      const y = position.y * 400;
+      group.append(createSvgElement('circle', { cx: x, cy: y, r: selected === vertex ? 24 : 20, class: 'free-node-halo' }));
+      const text = createSvgElement('text', { x, y: y + 1, 'aria-hidden': 'true' });
+      text.textContent = value ? String(value) : '·';
+      group.append(text);
+      const label = createSvgElement('text', { x, y: y + 34, class: 'node-index', 'aria-hidden': 'true' });
+      label.textContent = `N${vertex + 1}`;
+      group.append(label);
+      const title = createSvgElement('title');
+      title.textContent = cellLabel(vertex);
+      group.append(title);
+      group.addEventListener('click', () => selectVertex(vertex));
+      group.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          selectVertex(vertex);
         }
-      } catch (_) {
-        completedStages = new Set();
-        unlockedStages = new Set(['mini']);
-      }
+      });
+      freeGraphElement.append(group);
+    });
+  }
 
-      function setText(id, value) {
-        const element = document.getElementById(id);
-        if (element) element.textContent = value;
-      }
+  function render() {
+    const conflicts = currentConflicts();
+    if (mode.kind === 'grid') renderGrid(values, conflicts);
+    else renderFreeGraph(values, conflicts);
+    setText('conflict-count', String(conflicts.size));
+    setText('colored-count', `${values.filter(Boolean).length} / ${valueCount()}`);
+    setText('vertex-count', String(valueCount()));
+    setText('edge-count', String(graph.reduce((total, neighbors) => total + neighbors.length, 0) / 2));
+    setText('clue-summary', mode.kind === 'graph' ? '12 nós · 18 conexões' : `${givens.size} pistas originais`);
+    const complete = solved();
+    setStatus(conflicts.size ? 'CONFLITO' : (complete ? 'CONCLUÍDO' : 'PRONTO'), conflicts.size ? 'error' : (complete ? 'solved' : ''));
+    registerCompletion();
+    refreshActionButtons();
+  }
 
-      function setStatus(label, state = '') {
-        const pill = document.getElementById('status-pill');
-        pill.className = `status-pill ${state}`.trim();
-        setText('status-text', label);
-      }
+  function updateGraph() {
+    graphView.replaceChildren();
+    if (selected === null || mode.kind === 'graph') {
+      graphView.setAttribute('aria-label', mode.kind === 'graph'
+        ? 'O Grafo Livre principal mostra todos os vértices e conexões.'
+        : 'Selecione uma célula para inspecionar suas conexões.');
+      setText('graph-caption', mode.kind === 'graph' ? 'O grafo completo está no tabuleiro.' : 'Selecione qualquer vértice no tabuleiro.');
+      return;
+    }
+    const neighbors = graph[selected];
+    const centerX = 110;
+    const centerY = 88;
+    const radius = window.matchMedia('(max-width: 760px)').matches ? 55 : 67;
+    graphView.setAttribute('viewBox', '0 0 220 180');
+    const points = neighbors.map((vertex, index) => {
+      const angle = (2 * Math.PI * index / Math.max(neighbors.length, 1)) - Math.PI / 2;
+      return { vertex, x: centerX + radius * Math.cos(angle), y: centerY + radius * Math.sin(angle) };
+    });
+    points.forEach(({ x, y, vertex }) => graphView.append(createSvgElement('line', {
+      x1: centerX, y1: centerY, x2: x, y2: y,
+      class: `graph-edge${values[vertex] ? ' graph-edge-filled' : ''}`,
+    })));
 
-      function valueCount() {
-        return values.length;
-      }
+    function addVertex(vertex, x, y, isCenter = false) {
+      const value = values[vertex] || 0;
+      const group = createSvgElement('g', {
+        class: `graph-vertex${isCenter ? ' graph-vertex-selected' : ''}${currentConflicts().has(vertex) ? ' graph-vertex-conflict' : ''}`,
+        tabindex: '0', role: 'button', 'data-vertex': vertex, 'aria-pressed': String(vertex === selected),
+        'aria-label': `${cellLabel(vertex)}${isCenter ? ', selecionado' : ', vizinho'}`,
+      });
+      group.append(createSvgElement('circle', { cx: x, cy: y, r: isCenter ? 12 : 7.2, class: 'graph-hit-area' }));
+      group.append(createSvgElement('circle', { cx: x, cy: y, r: isCenter ? 9 : 5.2, class: `graph-node${value ? ` graph-value-${value}` : ' graph-node-empty'}${givens.has(vertex) ? ' graph-node-given' : (solvedVertices.has(vertex) ? ' graph-node-solved' : '')}${currentConflicts().has(vertex) ? ' graph-node-conflict' : ''}` }));
+      const label = createSvgElement('text', { x, y: y + (isCenter ? 3 : 2.1), class: 'graph-node-label', 'aria-hidden': 'true' });
+      label.textContent = value ? String(value) : String(vertex + 1);
+      group.append(label);
+      const title = createSvgElement('title');
+      title.textContent = cellLabel(vertex);
+      group.append(title);
+      group.addEventListener('click', () => selectVertex(vertex));
+      group.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          selectVertex(vertex);
+        }
+      });
+      graphView.append(group);
+    }
+    points.forEach(({ x, y, vertex }) => addVertex(vertex, x, y));
+    addVertex(selected, centerX, centerY, true);
+    const filledNeighbors = neighbors.filter((vertex) => values[vertex] !== 0).length;
+    graphView.setAttribute('aria-label', `${vertexLabel(selected)}, ${neighbors.length} conexões: ${filledNeighbors} preenchidas.`);
+    setText('graph-caption', `${vertexLabel(selected)} · ${neighbors.length} conexões · ${filledNeighbors} coloridas`);
+  }
 
-      function currentConflicts(board = values) {
-        return MODES.findConflicts(board, graph);
-      }
+  function describeSelection(index) {
+    const neighbors = graph[index];
+    const filled = neighbors.filter((vertex) => values[vertex] > 0).length;
+    if (values[index]) return `${vertexLabel(index)} · cor ${values[index]} · ${filled}/${neighbors.length} vizinhos coloridos.`;
+    return `${vertexLabel(index)} · cores disponíveis: ${availableColors(index).join(', ') || 'nenhuma'} · ${filled}/${neighbors.length} vizinhos coloridos.`;
+  }
 
-      function availableColors(vertex, board = values) {
-        return MODES.availableColors(board, graph, vertex, mode.colorCount);
-      }
+  function selectVertex(index) {
+    selected = index;
+    render();
+    updateGraph();
+    setText('board-message', describeSelection(index));
+  }
 
-      function solved(board = values) {
-        return board.length === valueCount() && board.every((value) => value > 0) && currentConflicts(board).size === 0;
-      }
+  function setVertexValue(index, value) {
+    if (index === null || givens.has(index) || busy || !Number.isInteger(value) || value < 0 || value > mode.colorCount) return;
+    values[index] = value;
+    solvedVertices.delete(index);
+    render();
+    updateGraph();
+    const conflict = currentConflicts().size > 0;
+    setText('board-message', conflict
+      ? `${describeSelection(index)} Jogada em conflito: confira os vizinhos destacados.`
+      : `${describeSelection(index)} ${value ? 'Jogada válida até o momento.' : 'Vértice limpo.'}`);
+  }
 
-      function stageIndex() {
-        return stageIds.indexOf(mode.id);
-      }
+  function resetPuzzle() {
+    values = puzzle.slice();
+    solvedVertices = new Set();
+    selected = values.findIndex((value, index) => !givens.has(index));
+    if (selected < 0 && values.length) selected = 0;
+    setText('elapsed-time', '—');
+    render();
+    updateGraph();
+    setText('board-message', 'Tabuleiro restaurado às pistas originais.');
+  }
 
-      function saveProgress() {
-        try {
-          localStorage.setItem(solvedStorageKey, JSON.stringify({ completed: [...completedStages] }));
-        } catch (_) {
-          // The current session still retains progress when storage is unavailable.
+  function coloringOrder(initial, solution) {
+    const temporary = initial.slice();
+    const remaining = new Set(temporary.map((value, index) => value === 0 ? index : -1).filter((index) => index >= 0));
+    const order = [];
+    while (remaining.size) {
+      let choice = -1;
+      let choices = null;
+      let degree = -1;
+      for (const vertex of remaining) {
+        const available = MODES.availableColors(temporary, graph, vertex, mode.colorCount);
+        const uncoloredDegree = graph[vertex].filter((neighbor) => remaining.has(neighbor)).length;
+        if (choice < 0 || available.length < choices.length || (available.length === choices.length && uncoloredDegree > degree)) {
+          choice = vertex;
+          choices = available;
+          degree = uncoloredDegree;
         }
       }
+      order.push(choice);
+      temporary[choice] = solution[choice];
+      remaining.delete(choice);
+    }
+    return order;
+  }
 
-      function updatePhaseButtons() {
-        phaseButtons.forEach((button) => {
-          const modeId = phaseToMode[button.dataset.phase];
-          const index = stageIds.indexOf(modeId);
-          const locked = index >= 0 && !unlockedStages.has(modeId);
-          button.disabled = locked || busy;
-          button.classList.toggle('active', modeId === mode.id);
-          button.classList.toggle('complete', completedStages.has(modeId));
-          if (modeId === mode.id) button.setAttribute('aria-current', 'step');
-          else button.removeAttribute('aria-current');
-        });
-        const index = stageIndex();
-        const progress = document.getElementById('phase-progress');
-        if (mode.id === 'classic') {
-          progress.textContent = 'Modo livre: jogue ou gere um Sudoku clássico sem alterar o progresso das fases.';
-        } else if (completedStages.has(mode.id)) {
-          progress.textContent = index < stageIds.length - 1
-            ? `${mode.title} concluído. A próxima fase está liberada.`
-            : 'Trilha concluída. Você pode repetir as fases ou abrir o Sudoku clássico.';
-        } else if (mode.id === 'graph') {
-          progress.textContent = 'Pinte todos os nós sem repetir cores entre vértices conectados.';
-        } else {
-          progress.textContent = `Complete ${mode.title} para liberar a próxima fase.`;
-        }
+  function solveBoard() {
+    if (currentConflicts().size) {
+      setText('board-message', 'Corrija os conflitos antes de iniciar a resolução.');
+      setStatus('CONFLITO', 'error');
+      return;
+    }
+    const startingValues = values.slice();
+    const start = performance.now();
+    setBusy(true);
+    setStatus('COLORINDO');
+    setText('board-message', 'MRV seleciona o vértice; grau desempata e forward checking valida as cores vizinhas.');
+    window.setTimeout(() => {
+      const solution = MODES.solveGraph(startingValues, graph, mode.colorCount);
+      const elapsed = performance.now() - start;
+      setText('elapsed-time', `${elapsed.toFixed(2)} ms`);
+      if (!solution) {
+        setBusy(false);
+        setStatus('SEM SOLUÇÃO', 'error');
+        setText('board-message', 'Este grafo não possui coloração válida com as cores disponíveis.');
+        return;
       }
-
-      function registerCompletion() {
-        if (!stageIds.includes(mode.id) || !solved() || completedStages.has(mode.id)) return;
-        completedStages.add(mode.id);
-        const next = stageIds[stageIndex() + 1];
-        if (next) unlockedStages.add(next);
-        saveProgress();
-        updatePhaseButtons();
-      }
-
-      function setBusy(value) {
-        busy = value;
-        generateButton.disabled = value;
-        solveButton.disabled = value;
-        resetButton.disabled = value;
-        clueSlider.disabled = value || mode.kind === 'graph';
-        xrayToggle.disabled = value;
-        updatePhaseButtons();
-        refreshActionButtons();
-      }
-
-      function vertexLabel(index) {
-        if (mode.kind === 'graph') return `Nó ${index + 1}`;
-        const row = Math.floor(index / mode.size) + 1;
-        const column = (index % mode.size) + 1;
-        return `Vértice ${index + 1}, linha ${row}, coluna ${column}`;
-      }
-
-      function cellLabel(index) {
-        const value = values[index] || 0;
-        const origin = givens.has(index) ? ', pista original' : (solvedVertices.has(index) ? ', calculado pelo solucionador' : '');
-        const conflict = currentConflicts().has(index) ? ', em conflito com um vizinho' : '';
-        return `${vertexLabel(index)}: ${value || 'vazio'}${origin}${conflict}`;
-      }
-
-      function refreshActionButtons() {
-        const locked = selected === null || busy || givens.has(selected);
-        numberPad.querySelectorAll('button[data-value]').forEach((button) => {
-          button.disabled = locked;
-        });
-        eraseKey.disabled = locked;
-        if (busy) numberPadHint.textContent = 'Aguarde a conclusão da coloração.';
-        else if (selected === null) numberPadHint.textContent = 'Selecione uma célula ou nó editável.';
-        else if (givens.has(selected)) numberPadHint.textContent = 'Esta pista original não pode ser alterada.';
-        else numberPadHint.textContent = `${vertexLabel(selected)} · cores disponíveis: ${availableColors(selected).join(', ') || 'nenhuma'}.`;
-      }
-
-      function buildNumberPad() {
-        numberPad.dataset.colors = String(mode.colorCount);
-        numberPad.setAttribute('aria-label', `Cores de 1 a ${mode.colorCount}`);
-        document.getElementById('number-pad-wrap').setAttribute('aria-label', 'Paleta de cores');
-        document.getElementById('number-pad-label').textContent = `ESCOLHA UMA COR · ${mode.colorCount} DISPONÍVEIS`;
-        const keys = Array.from({ length: mode.colorCount }, (_, index) => {
-          const value = index + 1;
-          const button = document.createElement('button');
-          button.type = 'button';
-          button.className = 'number-key';
-          button.dataset.value = String(value);
-          button.setAttribute('aria-label', `Inserir cor ${value}`);
-          button.textContent = String(value);
-          return button;
-        });
-        numberPad.replaceChildren(...keys, eraseKey);
-        document.querySelector('.keyboard-hint').innerHTML = `Selecione um vértice e use a paleta ou as teclas <kbd>1</kbd>–<kbd>${mode.colorCount}</kbd>. Apague com <kbd>Backspace</kbd> ou <kbd>Delete</kbd>.`;
-        refreshActionButtons();
-      }
-
-      function updateControls() {
-        const isGraph = mode.kind === 'graph';
-        const rangeLabel = document.querySelector('.range-label');
-        const rangeEnds = document.querySelector('.range-ends');
-        rangeLabel.hidden = isGraph;
-        clueSlider.hidden = isGraph;
-        rangeEnds.hidden = isGraph;
-        clueSlider.min = String(mode.clueMin);
-        clueSlider.max = String(mode.clueMax);
-        clueSlider.value = String(isGraph ? 0 : mode.defaultClues);
-        clueSlider.disabled = isGraph || busy;
-        clueOutput.value = isGraph ? '—' : String(mode.defaultClues);
-        document.querySelector('.range-ends span:first-child').textContent = `${mode.clueMin} · MÍNIMO`;
-        document.querySelector('.range-ends span:last-child').textContent = `${mode.clueMax} · MÁXIMO`;
-        generateButton.hidden = isGraph;
-        const clueHint = document.getElementById('clue-hint');
-        clueHint.hidden = mode.id !== 'jigsaw' && !isGraph;
-        clueHint.textContent = isGraph
-          ? 'Grafo sem pistas: escolha as cores manualmente ou use o solucionador.'
-          : 'As fronteiras assimétricas ficam ocultas até ativar o Raio-X acima do tabuleiro.';
-        xrayToggle.hidden = mode.id !== 'jigsaw';
-        xrayActive = false;
-        boardElement.classList.remove('xray-active');
-        xrayToggle.setAttribute('aria-pressed', 'false');
-        xrayToggle.textContent = 'Ativar Raio-X';
-        boardElement.hidden = isGraph;
-        freeGraphElement.toggleAttribute('hidden', !isGraph);
-        document.querySelector('.workspace').classList.toggle('free-mode', isGraph);
-        document.querySelector('.graph-panel').hidden = isGraph;
-        document.getElementById('board-title').textContent = mode.title;
-        document.getElementById('stage-index').textContent = mode.id === 'classic' ? 'CL' : String(stageIndex() + 1).padStart(2, '0');
-        boardElement.setAttribute('aria-label', `${mode.title}, tabuleiro de ${mode.size} por ${mode.size}`);
-        setText('graph-caption', 'Selecione qualquer vértice para inspecionar suas conexões.');
-        setText('graph-legend', `Cores 1–${mode.colorCount} = valores · contorno vermelho = conflito · cinza = vazio`);
-        document.querySelector('.footer').innerHTML = 'MRV · GRAU · FORWARD CHECKING <span>—</span> COLORAÇÃO POR GRAFO';
-        buildNumberPad();
-      }
-
-      function configureBoard(puzzleData) {
-        puzzle = Array.isArray(puzzleData.puzzle[0]) ? puzzleData.puzzle.flat() : puzzleData.puzzle.slice();
-        values = puzzle.slice();
-        givens = new Set(puzzleData.givens);
-        solvedVertices = new Set();
-        selected = values.findIndex((value, index) => !givens.has(index));
-        if (selected < 0 && values.length) selected = 0;
-        cells.length = 0;
-        boardElement.replaceChildren();
-        if (mode.kind === 'grid') {
-          boardElement.style.gridTemplateColumns = `repeat(${mode.size}, minmax(0, 1fr))`;
-          boardElement.dataset.size = String(mode.size);
-          boardElement.classList.toggle('jigsaw-board', mode.id === 'jigsaw');
-          for (let index = 0; index < values.length; index += 1) {
-            const row = Math.floor(index / mode.size);
-            const column = index % mode.size;
-            const cell = document.createElement('button');
-            cell.type = 'button';
-            cell.className = 'cell';
-            cell.setAttribute('role', 'gridcell');
-            cell.setAttribute('aria-rowindex', String(row + 1));
-            cell.setAttribute('aria-colindex', String(column + 1));
-            if (givens.has(index)) cell.classList.add('given');
-            if (column < mode.size - 1 && mode.regionMap[index] !== mode.regionMap[index + 1]) cell.classList.add('region-right');
-            if (row < mode.size - 1 && mode.regionMap[index] !== mode.regionMap[index + mode.size]) cell.classList.add('region-bottom');
-            cell.addEventListener('click', () => selectVertex(index));
-            boardElement.append(cell);
-            cells.push(cell);
-          }
-        } else {
-          boardElement.classList.remove('jigsaw-board');
-          boardElement.removeAttribute('data-size');
-        }
-        setText('elapsed-time', '—');
-        render();
-        updateGraph();
-        setText('board-message', mode.kind === 'graph'
-          ? 'Grafo livre: selecione um nó e atribua uma cor.'
-          : `Puzzle carregado com ${givens.size} pistas. Selecione uma célula para inspecionar o grafo.`);
-      }
-
-      function loadMode(modeId) {
-        const nextMode = MODES.getMode(modeId);
-        if (!nextMode || busy) return;
-        mode = nextMode;
-        graph = MODES.buildGraph(mode);
-        const generated = MODES.generatePuzzle(mode, mode.kind === 'graph' ? 0 : mode.defaultClues);
-        setStatus('PRONTO');
-        configureBoard(generated);
-        updateControls();
-        updatePhaseButtons();
-      }
-
-      function createSvgElement(tag, attributes = {}) {
-        const element = document.createElementNS('http://www.w3.org/2000/svg', tag);
-        Object.entries(attributes).forEach(([name, value]) => element.setAttribute(name, String(value)));
-        return element;
-      }
-
-      function renderGrid(board, conflicts) {
-        cells.forEach((cell, index) => {
-          const value = board[index] || 0;
-          const isPeer = selected !== null && graph[selected].includes(index);
-          cell.textContent = value || '';
-          cell.dataset.value = value || '';
-          cell.classList.toggle('conflict', conflicts.has(index));
-          cell.classList.toggle('selected', selected === index);
-          cell.classList.toggle('peer', isPeer);
-          cell.classList.toggle('peer-filled', isPeer && value !== 0);
-          cell.classList.toggle('peer-empty', isPeer && value === 0);
-          cell.classList.toggle('solved', solvedVertices.has(index));
-          cell.classList.toggle('given', givens.has(index));
-          cell.classList.toggle('xray-peer', mode.id === 'mini' && selected !== null && isPeer);
-          cell.setAttribute('aria-label', cellLabel(index));
-          cell.setAttribute('aria-selected', String(selected === index));
-          cell.setAttribute('aria-readonly', String(givens.has(index)));
-        });
-      }
-
-      function renderFreeGraph(board, conflicts) {
-        const nodePositions = mode.nodes;
-        freeGraphElement.replaceChildren();
-        const edges = createSvgElement('g', { 'aria-hidden': 'true' });
-        graph.forEach((neighbors, vertex) => neighbors.forEach((neighbor) => {
-          if (neighbor <= vertex) return;
-          const first = nodePositions[vertex];
-          const second = nodePositions[neighbor];
-          const sharedValueConflict = board[vertex] > 0 && board[vertex] === board[neighbor];
-          const line = createSvgElement('line', {
-            x1: first.x * 520, y1: first.y * 400, x2: second.x * 520, y2: second.y * 400,
-            class: `free-edge${vertex === selected || neighbor === selected ? ' active' : ''}${sharedValueConflict ? ' conflict' : ''}`,
-          });
-          edges.append(line);
-        }));
-        freeGraphElement.append(edges);
-        nodePositions.forEach((position, vertex) => {
-          const value = board[vertex] || 0;
-          const group = createSvgElement('g', {
-            class: `free-node${selected === vertex ? ' selected' : ''}${conflicts.has(vertex) ? ' conflict' : ''}${value ? ` color-${value}` : ''}`,
-            tabindex: '0', role: 'button', 'data-vertex': vertex,
-            'aria-pressed': String(selected === vertex), 'aria-label': `${cellLabel(vertex)}${selected === vertex ? ', selecionado' : ''}`,
-          });
-          const x = position.x * 520;
-          const y = position.y * 400;
-          group.append(createSvgElement('circle', { cx: x, cy: y, r: selected === vertex ? 24 : 20, class: 'free-node-halo' }));
-          const text = createSvgElement('text', { x, y: y + 1, 'aria-hidden': 'true' });
-          text.textContent = value ? String(value) : '·';
-          group.append(text);
-          const label = createSvgElement('text', { x, y: y + 34, class: 'node-index', 'aria-hidden': 'true' });
-          label.textContent = `N${vertex + 1}`;
-          group.append(label);
-          const title = createSvgElement('title');
-          title.textContent = cellLabel(vertex);
-          group.append(title);
-          group.addEventListener('click', () => selectVertex(vertex));
-          group.addEventListener('keydown', (event) => {
-            if (event.key === 'Enter' || event.key === ' ') {
-              event.preventDefault();
-              selectVertex(vertex);
-            }
-          });
-          freeGraphElement.append(group);
-        });
-      }
-
-      function render() {
-        const conflicts = currentConflicts();
-        if (mode.kind === 'grid') renderGrid(values, conflicts);
-        else renderFreeGraph(values, conflicts);
-        setText('conflict-count', String(conflicts.size));
-        setText('colored-count', `${values.filter(Boolean).length} / ${valueCount()}`);
-        setText('vertex-count', String(valueCount()));
-        setText('edge-count', String(graph.reduce((total, neighbors) => total + neighbors.length, 0) / 2));
-        setText('clue-summary', mode.kind === 'graph' ? '12 nós · 18 conexões' : `${givens.size} pistas originais`);
-        const complete = solved();
-        setStatus(conflicts.size ? 'CONFLITO' : (complete ? 'CONCLUÍDO' : 'PRONTO'), conflicts.size ? 'error' : (complete ? 'solved' : ''));
-        registerCompletion();
-        refreshActionButtons();
-      }
-
-      function updateGraph() {
-        graphView.replaceChildren();
-        if (selected === null || mode.kind === 'graph') {
-          graphView.setAttribute('aria-label', mode.kind === 'graph'
-            ? 'O Grafo Livre principal mostra todos os vértices e conexões.'
-            : 'Selecione uma célula para inspecionar suas conexões.');
-          setText('graph-caption', mode.kind === 'graph' ? 'O grafo completo está no tabuleiro.' : 'Selecione qualquer vértice no tabuleiro.');
+      const order = coloringOrder(startingValues, solution);
+      let step = 0;
+      const reveal = () => {
+        if (step >= order.length) {
+          setBusy(false);
+          render();
+          updateGraph();
+          setStatus('CONCLUÍDO', 'solved');
+          setText('board-message', 'Coloração validada: não há cores repetidas entre vértices conectados.');
           return;
         }
-        const neighbors = graph[selected];
-        const centerX = 110;
-        const centerY = 88;
-        const radius = window.matchMedia('(max-width: 760px)').matches ? 55 : 67;
-        graphView.setAttribute('viewBox', '0 0 220 180');
-        const points = neighbors.map((vertex, index) => {
-          const angle = (2 * Math.PI * index / Math.max(neighbors.length, 1)) - Math.PI / 2;
-          return { vertex, x: centerX + radius * Math.cos(angle), y: centerY + radius * Math.sin(angle) };
-        });
-        points.forEach(({ x, y, vertex }) => graphView.append(createSvgElement('line', {
-          x1: centerX, y1: centerY, x2: x, y2: y,
-          class: `graph-edge${values[vertex] ? ' graph-edge-filled' : ''}`,
-        })));
-
-        function addVertex(vertex, x, y, isCenter = false) {
-          const value = values[vertex] || 0;
-          const group = createSvgElement('g', {
-            class: `graph-vertex${isCenter ? ' graph-vertex-selected' : ''}${currentConflicts().has(vertex) ? ' graph-vertex-conflict' : ''}`,
-            tabindex: '0', role: 'button', 'data-vertex': vertex, 'aria-pressed': String(vertex === selected),
-            'aria-label': `${cellLabel(vertex)}${isCenter ? ', selecionado' : ', vizinho'}`,
-          });
-          group.append(createSvgElement('circle', { cx: x, cy: y, r: isCenter ? 12 : 7.2, class: 'graph-hit-area' }));
-          group.append(createSvgElement('circle', { cx: x, cy: y, r: isCenter ? 9 : 5.2, class: `graph-node${value ? ` graph-value-${value}` : ' graph-node-empty'}${givens.has(vertex) ? ' graph-node-given' : (solvedVertices.has(vertex) ? ' graph-node-solved' : '')}${currentConflicts().has(vertex) ? ' graph-node-conflict' : ''}` }));
-          const label = createSvgElement('text', { x, y: y + (isCenter ? 3 : 2.1), class: 'graph-node-label', 'aria-hidden': 'true' });
-          label.textContent = value ? String(value) : String(vertex + 1);
-          group.append(label);
-          const title = createSvgElement('title');
-          title.textContent = cellLabel(vertex);
-          group.append(title);
-          group.addEventListener('click', () => selectVertex(vertex));
-          group.addEventListener('keydown', (event) => {
-            if (event.key === 'Enter' || event.key === ' ') {
-              event.preventDefault();
-              selectVertex(vertex);
-            }
-          });
-          graphView.append(group);
-        }
-        points.forEach(({ x, y, vertex }) => addVertex(vertex, x, y));
-        addVertex(selected, centerX, centerY, true);
-        const filledNeighbors = neighbors.filter((vertex) => values[vertex] !== 0).length;
-        graphView.setAttribute('aria-label', `${vertexLabel(selected)}, ${neighbors.length} conexões: ${filledNeighbors} preenchidas.`);
-        setText('graph-caption', `${vertexLabel(selected)} · ${neighbors.length} conexões · ${filledNeighbors} coloridas`);
-      }
-
-      function describeSelection(index) {
-        const neighbors = graph[index];
-        const filled = neighbors.filter((vertex) => values[vertex] > 0).length;
-        if (values[index]) return `${vertexLabel(index)} · cor ${values[index]} · ${filled}/${neighbors.length} vizinhos coloridos.`;
-        return `${vertexLabel(index)} · cores disponíveis: ${availableColors(index).join(', ') || 'nenhuma'} · ${filled}/${neighbors.length} vizinhos coloridos.`;
-      }
-
-      function selectVertex(index) {
-        selected = index;
+        const vertex = order[step];
+        const options = availableColors(vertex);
+        values[vertex] = solution[vertex];
+        solvedVertices.add(vertex);
+        selected = vertex;
         render();
         updateGraph();
-        setText('board-message', describeSelection(index));
-      }
-
-      function setVertexValue(index, value) {
-        if (index === null || givens.has(index) || busy || !Number.isInteger(value) || value < 0 || value > mode.colorCount) return;
-        values[index] = value;
-        solvedVertices.delete(index);
-        render();
-        updateGraph();
-        const conflict = currentConflicts().size > 0;
-        setText('board-message', conflict
-          ? `${describeSelection(index)} Jogada em conflito: confira os vizinhos destacados.`
-          : `${describeSelection(index)} ${value ? 'Jogada válida até o momento.' : 'Vértice limpo.'}`);
-      }
-
-      function resetPuzzle() {
-        values = puzzle.slice();
-        solvedVertices = new Set();
-        selected = values.findIndex((value, index) => !givens.has(index));
-        if (selected < 0 && values.length) selected = 0;
-        setText('elapsed-time', '—');
-        render();
-        updateGraph();
-        setText('board-message', 'Tabuleiro restaurado às pistas originais.');
-      }
-
-      function coloringOrder(initial, solution) {
-        const temporary = initial.slice();
-        const remaining = new Set(temporary.map((value, index) => value === 0 ? index : -1).filter((index) => index >= 0));
-        const order = [];
-        while (remaining.size) {
-          let choice = -1;
-          let choices = null;
-          let degree = -1;
-          for (const vertex of remaining) {
-            const available = MODES.availableColors(temporary, graph, vertex, mode.colorCount);
-            const uncoloredDegree = graph[vertex].filter((neighbor) => remaining.has(neighbor)).length;
-            if (choice < 0 || available.length < choices.length || (available.length === choices.length && uncoloredDegree > degree)) {
-              choice = vertex;
-              choices = available;
-              degree = uncoloredDegree;
-            }
-          }
-          order.push(choice);
-          temporary[choice] = solution[choice];
-          remaining.delete(choice);
-        }
-        return order;
-      }
-
-      function solveBoard() {
-        if (currentConflicts().size) {
-          setText('board-message', 'Corrija os conflitos antes de iniciar a resolução.');
-          setStatus('CONFLITO', 'error');
-          return;
-        }
-        const startingValues = values.slice();
-        const start = performance.now();
-        setBusy(true);
         setStatus('COLORINDO');
-        setText('board-message', 'MRV seleciona o vértice; grau desempata e forward checking valida as cores vizinhas.');
-        window.setTimeout(() => {
-          const solution = MODES.solveGraph(startingValues, graph, mode.colorCount);
-          const elapsed = performance.now() - start;
-          setText('elapsed-time', `${elapsed.toFixed(2)} ms`);
-          if (!solution) {
-            setBusy(false);
-            setStatus('SEM SOLUÇÃO', 'error');
-            setText('board-message', 'Este grafo não possui coloração válida com as cores disponíveis.');
-            return;
-          }
-          const order = coloringOrder(startingValues, solution);
-          let step = 0;
-          const reveal = () => {
-            if (step >= order.length) {
-              setBusy(false);
-              render();
-              updateGraph();
-              setStatus('CONCLUÍDO', 'solved');
-              setText('board-message', 'Coloração validada: não há cores repetidas entre vértices conectados.');
-              return;
-            }
-            const vertex = order[step];
-            const options = availableColors(vertex);
-            values[vertex] = solution[vertex];
-            solvedVertices.add(vertex);
-            selected = vertex;
-            render();
-            updateGraph();
-            setStatus('COLORINDO');
-            setText('board-message', `${vertexLabel(vertex)} · opções válidas: ${options.join(', ')} · cor atribuída: ${solution[vertex]}.`);
-            step += 1;
-            window.setTimeout(reveal, 20);
-          };
-          reveal();
-        }, 20);
-      }
+        setText('board-message', `${vertexLabel(vertex)} · opções válidas: ${options.join(', ')} · cor atribuída: ${solution[vertex]}.`);
+        step += 1;
+        window.setTimeout(reveal, 20);
+      };
+      reveal();
+    }, 20);
+  }
 
-      clueSlider.addEventListener('input', () => { clueOutput.value = clueSlider.value; });
-      numberPad.addEventListener('click', (event) => {
-        const key = event.target.closest('button[data-value]');
-        if (key) setVertexValue(selected, Number(key.dataset.value));
-      });
-      eraseKey.addEventListener('click', () => setVertexValue(selected, 0));
-      generateButton.addEventListener('click', () => {
-        if (mode.kind !== 'grid' || busy) return;
-        const generated = MODES.generatePuzzle(mode, Number(clueSlider.value));
-        configureBoard(generated);
-      });
-      solveButton.addEventListener('click', solveBoard);
-      resetButton.addEventListener('click', resetPuzzle);
-      phaseButtons.forEach((button) => button.addEventListener('click', () => {
-        const target = phaseToMode[button.dataset.phase];
-        if (target && !button.disabled) loadMode(target);
-      }));
-      xrayToggle.addEventListener('click', () => {
-        xrayActive = !xrayActive;
-        boardElement.classList.toggle('xray-active', xrayActive);
-        xrayToggle.setAttribute('aria-pressed', String(xrayActive));
-        xrayToggle.textContent = xrayActive ? 'Desativar Raio-X' : 'Ativar Raio-X';
-        if (selected !== null) setText('board-message', xrayActive
-          ? 'Raio-X ativo: fronteiras assimétricas das regiões Jigsaw estão destacadas.'
-          : 'Raio-X desligado: fronteiras das regiões ficam ocultas.');
-      });
-      window.addEventListener('resize', updateGraph);
-      document.addEventListener('keydown', (event) => {
-        if (selected === null || busy || event.altKey || event.ctrlKey || event.metaKey || event.isComposing) return;
-        if (event.target.closest && event.target.closest('input, textarea, select, [contenteditable="true"]')) return;
-        const target = event.target;
-        const sudokuControl = target.closest && target.closest('.cell, .graph-vertex, .free-node, .number-key');
-        const otherControl = target.closest && target.closest('button, a, [role="button"]') && !sudokuControl;
-        if (otherControl) return;
-        const maxColor = mode.colorCount;
-        if (/^[1-9]$/.test(event.key) && Number(event.key) <= maxColor) {
-          event.preventDefault();
-          setVertexValue(selected, Number(event.key));
-        } else if (event.key === 'Backspace' || event.key === 'Delete' || event.key === '0') {
-          event.preventDefault();
-          setVertexValue(selected, 0);
-        }
-      }, true);
+  clueSlider.addEventListener('input', () => { clueOutput.value = clueSlider.value; });
+  numberPad.addEventListener('click', (event) => {
+    const key = event.target.closest('button[data-value]');
+    if (key) setVertexValue(selected, Number(key.dataset.value));
+  });
+  eraseKey.addEventListener('click', () => setVertexValue(selected, 0));
+  generateButton.addEventListener('click', () => {
+    if (mode.kind !== 'grid' || busy) return;
+    const generated = MODES.generatePuzzle(mode, Number(clueSlider.value));
+    configureBoard(generated);
+  });
+  solveButton.addEventListener('click', solveBoard);
+  resetButton.addEventListener('click', resetPuzzle);
+  phaseButtons.forEach((button) => button.addEventListener('click', () => {
+    const target = phaseToMode[button.dataset.phase];
+    if (target && !button.disabled) loadMode(target);
+  }));
+  xrayToggle.addEventListener('click', () => {
+    xrayActive = !xrayActive;
+    boardElement.classList.toggle('xray-active', xrayActive);
+    xrayToggle.setAttribute('aria-pressed', String(xrayActive));
+    xrayToggle.textContent = xrayActive ? 'Desativar Raio-X' : 'Ativar Raio-X';
+    if (selected !== null) setText('board-message', xrayActive
+      ? 'Raio-X ativo: fronteiras assimétricas das regiões Jigsaw estão destacadas.'
+      : 'Raio-X desligado: fronteiras das regiões ficam ocultas.');
+  });
+  window.addEventListener('resize', updateGraph);
+  document.addEventListener('keydown', (event) => {
+    if (selected === null || busy || event.altKey || event.ctrlKey || event.metaKey || event.isComposing) return;
+    if (event.target.closest && event.target.closest('input, textarea, select, [contenteditable="true"]')) return;
+    const target = event.target;
+    const sudokuControl = target.closest && target.closest('.cell, .graph-vertex, .free-node, .number-key');
+    const otherControl = target.closest && target.closest('button, a, [role="button"]') && !sudokuControl;
+    if (otherControl) return;
+    const maxColor = mode.colorCount;
+    if (/^[1-9]$/.test(event.key) && Number(event.key) <= maxColor) {
+      event.preventDefault();
+      setVertexValue(selected, Number(event.key));
+    } else if (event.key === 'Backspace' || event.key === 'Delete' || event.key === '0') {
+      event.preventDefault();
+      setVertexValue(selected, 0);
+    }
+  }, true);
 
-      updatePhaseButtons();
-      loadMode('mini');
-    }());
+  updatePhaseButtons();
+  loadMode('mini');
+}());
 
     </script>
   </body>

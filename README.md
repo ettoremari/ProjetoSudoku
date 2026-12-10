@@ -1,15 +1,15 @@
 # Sudoku Graph Lab
 
-Aplicação web responsiva de coloração de grafos com uma trilha de três fases. Cada valor é uma cor; vértices conectados não podem compartilhar a mesma cor.
+Aplicação web responsiva de coloração de grafos com quatro modalidades disponíveis desde o início. Cada valor é uma cor; vértices conectados não podem compartilhar a mesma cor.
 
 ## Fases
 
 - **Mini 4×4:** Sudoku compacto com quatro cores e regiões 2×2. Ao selecionar uma célula, suas conexões acendem no tabuleiro e no grafo local.
 - **Jigsaw 9×9:** regiões irregulares e conectadas. O botão **Raio-X** revela suas fronteiras assimétricas.
 - **Grafo Livre:** doze nós flutuantes ligados por dezoito arestas, sem grade. A paleta tem quatro cores.
-- **Sudoku clássico 9×9:** modo adicional sempre disponível, com blocos 3×3.
+- **Sudoku clássico 9×9:** com blocos 3×3.
 
-As fases são desbloqueadas ao resolver a anterior. O progresso fica salvo no armazenamento local do navegador; o modo clássico não altera a trilha.
+Você pode abrir as quatro modalidades em qualquer ordem. A conclusão das três fases fica salva no navegador, sem bloquear outros modos; o Clássico não altera esse progresso.
 
 ## Baixar e executar
 
