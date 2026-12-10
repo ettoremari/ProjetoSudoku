@@ -15,6 +15,12 @@
   const numberPad = document.getElementById('number-pad');
   const eraseKey = document.getElementById('erase-key');
   const numberPadHint = document.getElementById('number-pad-hint');
+  const threeDView = document.getElementById('sudoku-3d-view');
+  const threeDCanvas = document.getElementById('sudoku-3d-canvas');
+  const threeDContext = threeDCanvas.getContext('2d');
+  const boardViewToggle = document.getElementById('board-view-toggle');
+  const boardViewReset = document.getElementById('board-view-reset');
+  const boardViewHint = document.getElementById('board-view-hint');
   const cells = [];
   let mode = 'classic';
   let puzzle;
@@ -22,6 +28,11 @@
   let crackedPuzzle = null;
   let selected = null;
   let busy = false;
+  let threeDActive = false;
+  let threeDYaw = -0.58;
+  let threeDTilt = 0.72;
+  let threeDPolygons = [];
+  let threeDPointer = null;
 
   function setText(id, value) {
     document.getElementById(id).textContent = value;
@@ -61,6 +72,146 @@
 
   function currentGraph() {
     return mode === 'cracked' ? crackedPuzzle.layout.graph : Sudoku.GRAPH;
+  }
+
+  function projectThreeDPoint(x, y, z, unit, centerX, centerY) {
+    const cosYaw = Math.cos(threeDYaw);
+    const sinYaw = Math.sin(threeDYaw);
+    const rotatedX = x * cosYaw - y * sinYaw;
+    const rotatedY = x * sinYaw + y * cosYaw;
+    return {
+      x: centerX + rotatedX * unit,
+      y: centerY + rotatedY * unit * Math.sin(threeDTilt) - z * unit * Math.cos(threeDTilt),
+      depth: rotatedY * Math.cos(threeDTilt) + z * Math.sin(threeDTilt),
+    };
+  }
+
+  function drawThreeDPolygon(points, fill, stroke = null, lineWidth = 1) {
+    threeDContext.beginPath();
+    threeDContext.moveTo(points[0].x, points[0].y);
+    for (let index = 1; index < points.length; index += 1) {
+      threeDContext.lineTo(points[index].x, points[index].y);
+    }
+    threeDContext.closePath();
+    threeDContext.fillStyle = fill;
+    threeDContext.fill();
+    if (stroke) {
+      threeDContext.strokeStyle = stroke;
+      threeDContext.lineWidth = lineWidth;
+      threeDContext.stroke();
+    }
+  }
+
+  function pointInPolygon(x, y, polygon) {
+    let inside = false;
+    for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i, i += 1) {
+      const a = polygon[i];
+      const b = polygon[j];
+      const crosses = (a.y > y) !== (b.y > y) &&
+        x < ((b.x - a.x) * (y - a.y)) / (b.y - a.y) + a.x;
+      if (crosses) inside = !inside;
+    }
+    return inside;
+  }
+
+  function drawThreeDBoard(board = currentBoard(), conflicts = findConflicts(board)) {
+    if (!threeDActive || !threeDContext) return;
+    const rect = threeDCanvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+    const backingWidth = Math.round(rect.width * pixelRatio);
+    const backingHeight = Math.round(rect.height * pixelRatio);
+    if (threeDCanvas.width !== backingWidth || threeDCanvas.height !== backingHeight) {
+      threeDCanvas.width = backingWidth;
+      threeDCanvas.height = backingHeight;
+    }
+    threeDContext.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+    threeDContext.clearRect(0, 0, rect.width, rect.height);
+
+    const unit = Math.min(rect.width / 13.5, rect.height / 9.2);
+    const centerX = rect.width / 2;
+    const centerY = rect.height * 0.48;
+    const neighbors = new Set(selected === null ? [] : currentGraph()[selected]);
+    const baseCorners = [
+      [-4.58, -4.58], [4.58, -4.58], [4.58, 4.58], [-4.58, 4.58],
+    ];
+    const baseTop = baseCorners.map(([x, y]) => projectThreeDPoint(x, y, 0, unit, centerX, centerY));
+    const baseBottom = baseCorners.map(([x, y]) => projectThreeDPoint(x, y, -0.24, unit, centerX, centerY));
+    threeDContext.shadowColor = 'rgba(0, 0, 0, .42)';
+    threeDContext.shadowBlur = unit * 0.3;
+    threeDContext.shadowOffsetY = unit * 0.18;
+    for (let edge = 0; edge < 4; edge += 1) {
+      const next = (edge + 1) % 4;
+      drawThreeDPolygon([baseTop[edge], baseTop[next], baseBottom[next], baseBottom[edge]], '#101a28', '#080e18', 1);
+    }
+    drawThreeDPolygon(baseTop, '#1a2636', '#53647a', Math.max(1, unit * 0.045));
+    threeDContext.shadowColor = 'transparent';
+    threeDContext.shadowBlur = 0;
+    threeDContext.shadowOffsetY = 0;
+
+    const drawOrder = Array.from({ length: 81 }, (_, index) => {
+      const row = Math.floor(index / 9);
+      const column = index % 9;
+      const depth = (column - 4) * Math.sin(threeDYaw) + (row - 4) * Math.cos(threeDYaw);
+      return { index, row, column, depth };
+    }).sort((a, b) => a.depth - b.depth);
+    threeDPolygons = [];
+    const valueColors = ['', '#39c9c2', '#79d2a8', '#d7d66f', '#f2a85f', '#ef7e7e', '#e47bc0', '#b597ff', '#81aaff', '#75c6e8'];
+
+    drawOrder.forEach(({ index, row, column }) => {
+      const value = board[row][column];
+      const isSelected = index === selected;
+      const isNeighbor = neighbors.has(index);
+      const isConflict = conflicts.has(index);
+      const height = isSelected ? 0.5 : (isConflict ? 0.34 : 0.27);
+      const left = column - 4.5;
+      const right = column - 3.5;
+      const top = row - 4.5;
+      const bottom = row - 3.5;
+      const coordinates = [[left, top], [right, top], [right, bottom], [left, bottom]];
+      const topFace = coordinates.map(([x, y]) => projectThreeDPoint(x, y, height, unit, centerX, centerY));
+      const baseFace = coordinates.map(([x, y]) => projectThreeDPoint(x, y, 0.02, unit, centerX, centerY));
+      const sideFill = isSelected ? '#39291b' : (isConflict ? '#391b27' : (isNeighbor ? '#142838' : '#101a28'));
+      for (let edge = 0; edge < 4; edge += 1) {
+        const next = (edge + 1) % 4;
+        drawThreeDPolygon([topFace[edge], topFace[next], baseFace[next], baseFace[edge]], sideFill, '#080f19', 0.8);
+      }
+
+      const topFill = isSelected ? '#493722' : (isConflict ? '#52202e' : (isNeighbor ? '#1b3445' : (value ? '#14222e' : '#111c2b')));
+      const outline = isSelected ? '#ffe0ad' : (isConflict ? '#ff929e' : (isNeighbor ? '#3d6879' : '#34465a'));
+      drawThreeDPolygon(topFace, topFill, outline, isSelected ? 2 : (isConflict ? 1.8 : 1));
+      threeDPolygons.push({ index, polygon: topFace.map(({ x, y }) => ({ x, y })) });
+
+      if (value) {
+        const center = projectThreeDPoint(column - 4, row - 4, height + 0.018, unit, centerX, centerY);
+        threeDContext.fillStyle = isSelected ? '#fff1d6' : (cells[index].classList.contains('solved') ? '#d5c5ff' : valueColors[value]);
+        threeDContext.font = `600 ${Math.max(12, unit * 0.43)}px 'DM Mono', monospace`;
+        threeDContext.textAlign = 'center';
+        threeDContext.textBaseline = 'middle';
+        threeDContext.fillText(String(value), center.x, center.y);
+      }
+    });
+
+    threeDCanvas.setAttribute('aria-label', selected === null
+      ? 'Tabuleiro tridimensional. Arraste para girar e toque em uma peça para selecionar.'
+      : `Tabuleiro tridimensional. ${cellLabel(selected)}. Arraste para girar; use as setas do teclado para navegar.`);
+  }
+
+  function resizeThreeDBoard() {
+    if (threeDActive) drawThreeDBoard();
+  }
+
+  function setThreeDView(active) {
+    threeDActive = Boolean(active && mode === 'classic');
+    boardElement.style.display = threeDActive ? 'none' : (mode === 'classic' ? 'grid' : 'none');
+    threeDView.hidden = !threeDActive;
+    boardViewToggle.setAttribute('aria-pressed', String(threeDActive));
+    boardViewToggle.textContent = threeDActive ? 'Voltar à vista 2D' : 'Ativar vista 3D';
+    boardViewReset.hidden = !threeDActive;
+    boardViewHint.textContent = mode === 'cracked'
+      ? 'O modo Voronoi permanece na vista 2D.'
+      : (threeDActive ? 'Arraste o tabuleiro para girar.' : 'Disponível no Sudoku clássico 9×9.');
+    if (threeDActive) window.requestAnimationFrame(resizeThreeDBoard);
   }
 
   function findConflicts(board) {
@@ -120,6 +271,7 @@
     setStatus(conflicts.size ? 'CONFLITO' : (solved ? 'CONCLUÍDO' : 'PRONTO'),
       conflicts.size ? 'error' : (solved ? 'solved' : ''));
     if (mode === 'cracked') renderVoronoi(board, conflicts);
+    drawThreeDBoard(board, conflicts);
     refreshActionButtons();
   }
 
@@ -306,11 +458,20 @@
     const generated = mode === 'cracked'
       ? CrackedSudoku.generatePuzzle(Number(clueSlider.value))
       : Sudoku.generatePuzzle(Number(clueSlider.value));
+    if (mode === 'cracked') threeDActive = false;
     crackedPuzzle = mode === 'cracked' ? generated : null;
     puzzle = generated.puzzle.map((row) => row.slice());
     givens = generated.givens;
     selected = Array.from({ length: 81 }, (_, index) => index).find((index) => !givens.has(index)) ?? 0;
-    boardElement.style.display = mode === 'classic' ? 'grid' : 'none';
+    boardViewToggle.disabled = mode !== 'classic';
+    boardElement.style.display = mode === 'classic' && !threeDActive ? 'grid' : 'none';
+    threeDView.hidden = !threeDActive;
+    boardViewToggle.setAttribute('aria-pressed', String(threeDActive));
+    boardViewToggle.textContent = threeDActive ? 'Voltar à vista 2D' : 'Ativar vista 3D';
+    boardViewReset.hidden = !threeDActive;
+    boardViewHint.textContent = mode === 'cracked'
+      ? 'O modo Voronoi permanece na vista 2D.'
+      : (threeDActive ? 'Arraste o tabuleiro para girar.' : 'Disponível no Sudoku clássico 9×9.');
     voronoiBoard.style.display = mode === 'cracked' ? 'block' : 'none';
     boardTitle.textContent = mode === 'cracked' ? 'Tabuleiro Voronoi' : 'Tabuleiro';
     graphCopy.textContent = mode === 'cracked'
@@ -339,6 +500,7 @@
     renderBoard();
     updateGraph();
     setText('board-message', describeSelection(selected, Number(cells[selected].dataset.value) || 0, currentBoard()));
+    if (threeDActive) window.requestAnimationFrame(resizeThreeDBoard);
   }
 
   function resetSimulation() {
@@ -425,7 +587,67 @@
   generateButton.addEventListener('click', initializeBoard);
   solveButton.addEventListener('click', solveBoard);
   resetButton.addEventListener('click', resetSimulation);
-  window.addEventListener('resize', updateGraph);
+  boardViewToggle.addEventListener('click', () => setThreeDView(!threeDActive));
+  boardViewReset.addEventListener('click', () => {
+    threeDYaw = -0.58;
+    threeDTilt = 0.72;
+    resizeThreeDBoard();
+  });
+  threeDCanvas.addEventListener('pointerdown', (event) => {
+    if (!threeDActive || (event.pointerType === 'mouse' && event.button !== 0)) return;
+    threeDCanvas.focus({ preventScroll: true });
+    threeDPointer = { id: event.pointerId, x: event.clientX, y: event.clientY, lastX: event.clientX, lastY: event.clientY, moved: false };
+    threeDCanvas.setPointerCapture(event.pointerId);
+  });
+  threeDCanvas.addEventListener('pointermove', (event) => {
+    if (!threeDPointer || threeDPointer.id !== event.pointerId) return;
+    const deltaX = event.clientX - threeDPointer.lastX;
+    const deltaY = event.clientY - threeDPointer.lastY;
+    if (Math.hypot(event.clientX - threeDPointer.x, event.clientY - threeDPointer.y) > 4) threeDPointer.moved = true;
+    if (threeDPointer.moved) {
+      threeDYaw += deltaX * 0.009;
+      threeDTilt = Math.max(0.28, Math.min(1.16, threeDTilt + deltaY * 0.008));
+      resizeThreeDBoard();
+    }
+    threeDPointer.lastX = event.clientX;
+    threeDPointer.lastY = event.clientY;
+  });
+  function finishThreeDPointer(event) {
+    if (!threeDPointer || threeDPointer.id !== event.pointerId) return;
+    const pointer = threeDPointer;
+    threeDPointer = null;
+    if (!pointer.moved) {
+      const rect = threeDCanvas.getBoundingClientRect();
+      const x = event.clientX - rect.left;
+      const y = event.clientY - rect.top;
+      for (let index = threeDPolygons.length - 1; index >= 0; index -= 1) {
+        const face = threeDPolygons[index];
+        if (pointInPolygon(x, y, face.polygon)) {
+          selectCell(face.index);
+          break;
+        }
+      }
+    }
+    if (threeDCanvas.hasPointerCapture(event.pointerId)) threeDCanvas.releasePointerCapture(event.pointerId);
+  }
+  threeDCanvas.addEventListener('pointerup', finishThreeDPointer);
+  threeDCanvas.addEventListener('pointercancel', () => { threeDPointer = null; });
+  threeDCanvas.addEventListener('keydown', (event) => {
+    if (!['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+    event.preventDefault();
+    const index = selected ?? 0;
+    const row = Math.floor(index / 9);
+    const column = index % 9;
+    const next = event.key === 'ArrowUp' ? Math.max(0, index - 9)
+      : event.key === 'ArrowDown' ? Math.min(80, index + 9)
+        : event.key === 'ArrowLeft' ? row * 9 + Math.max(0, column - 1)
+          : row * 9 + Math.min(8, column + 1);
+    selectCell(next);
+  });
+  window.addEventListener('resize', () => {
+    updateGraph();
+    resizeThreeDBoard();
+  });
   document.addEventListener('keydown', (event) => {
     if (selected === null || busy || event.altKey || event.ctrlKey || event.metaKey || event.isComposing) return;
     if (event.target.closest && event.target.closest('input, textarea, select, [contenteditable="true"]')) return;

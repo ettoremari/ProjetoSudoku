@@ -63,7 +63,16 @@
               <option value="cracked">Voronoi · Cracked Sudoku</option>
             </select>
           </div>
+          <div class="board-view-toolbar">
+            <button class="view-toggle" id="board-view-toggle" type="button" aria-pressed="false">Ativar vista 3D</button>
+            <button class="view-reset" id="board-view-reset" type="button" hidden>Recentrar</button>
+            <span class="view-hint" id="board-view-hint">Disponível no Sudoku clássico 9×9.</span>
+          </div>
           <div id="sudoku-board" class="sudoku-board" role="grid" aria-label="Tabuleiro de Sudoku 9 por 9"></div>
+          <div id="sudoku-3d-view" class="sudoku-3d-view" hidden>
+            <canvas id="sudoku-3d-canvas" tabindex="0" role="grid" aria-label="Tabuleiro tridimensional interativo. Arraste para girar e toque em uma peça para selecionar a célula."></canvas>
+            <p class="sudoku-3d-caption">Arraste para girar · toque em uma peça para selecioná-la · use as setas do teclado para navegar</p>
+          </div>
           <svg id="voronoi-board" role="grid" aria-label="Tabuleiro Cracked Sudoku de células Voronoi"></svg>
           <div class="board-footer"><span id="clue-summary">40 pistas originais</span><span id="board-message" role="status">Selecione uma célula para inspecionar seu vértice.</span></div>
           <div class="number-pad-wrap" aria-label="Teclado numérico do Sudoku">

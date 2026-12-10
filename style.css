@@ -289,3 +289,22 @@ kbd { border: 1px solid #3c4b60; border-radius: 3px; padding: 1px 4px; color: #b
   .mode-select { min-height: 32px; font-size: 9px; }
   .voronoi-cell-value { font-size: 54px; }
 }
+
+.board-view-toolbar { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; min-height: 32px; }
+.view-toggle, .view-reset { min-height: 31px; padding: 0 10px; border: 1px solid #3b6470; border-radius: 7px; background: #132b35; color: #8ce4df; font-size: 10px; cursor: pointer; }
+.view-toggle:hover:not(:disabled), .view-reset:hover { border-color: var(--cyan); background: #193742; }
+.view-toggle:disabled { opacity: .45; cursor: not-allowed; }
+.view-hint { color: #7f90a5; font-size: 9px; line-height: 1.4; }
+.sudoku-3d-view[hidden] { display: none; }
+.sudoku-3d-view { overflow: hidden; border: 1px solid #26384c; border-radius: 9px; background: radial-gradient(ellipse at 50% 45%, #142438 0, #0b121e 74%); }
+#sudoku-3d-canvas { display: block; width: 100%; height: clamp(250px, 54vw, 470px); max-height: 64vh; outline: none; cursor: grab; touch-action: none; }
+#sudoku-3d-canvas:active { cursor: grabbing; }
+#sudoku-3d-canvas:focus-visible { box-shadow: inset 0 0 0 2px var(--cyan); }
+.sudoku-3d-caption { margin: 0; padding: 7px 10px 9px; color: #8290a4; font-size: 9px; line-height: 1.5; text-align: center; }
+@media (max-width: 620px) {
+  .board-view-toolbar { flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+  .view-toggle, .view-reset { min-height: 30px; font-size: 9px; }
+  .view-hint { flex-basis: 100%; }
+  #sudoku-3d-canvas { height: clamp(230px, 72vw, 360px); max-height: 54vh; }
+  .sudoku-3d-caption { font-size: 8px; }
+}

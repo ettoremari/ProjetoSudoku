@@ -4,7 +4,7 @@ Aplicação web responsiva com dois modos: Sudoku clássico 9×9 e uma variante 
 
 ## Versão em um único HTML
 
-[Baixar o Sudoku Graph Lab executável em um único arquivo HTML](https://github.com/ettoremari/ProjetoSudoku/raw/refs/heads/main/sudoku-graph-lab.html). O arquivo incorpora a estrutura da página, os estilos e os scripts do jogo; baixe-o e abra-o em um navegador moderno, sem instalação ou servidor. As fontes Google são opcionais e usam fontes de sistema como alternativa quando estiver offline.
+[Baixar o Sudoku Graph Lab executável em um único arquivo HTML](https://github.com/ettoremari/ProjetoSudoku/raw/refs/heads/feature/sudoku-3d-view/sudoku-graph-lab.html). O arquivo incorpora a estrutura da página, os estilos e os scripts do jogo; baixe-o e abra-o em um navegador moderno, sem instalação ou servidor. As fontes Google são opcionais e usam fontes de sistema como alternativa quando estiver offline.
 
 ## Executar
 
@@ -23,6 +23,7 @@ Depois, acesse `http://localhost:8000`. Os arquivos estáticos também podem ser
 - Para jogar manualmente em celular ou computador, selecione uma célula editável e use o teclado numérico virtual ou digite `1`–`9`; use `Backspace`, `Delete` ou `0` para limpar. As pistas originais ficam protegidas; conflitos em linhas, colunas e blocos são destacados.
 - Use **Tipo de tabuleiro** para alternar entre Sudoku clássico e o modo experimental Voronoi, inspirado em Cracked Sudoku. O modo alternativo desenha 81 células poligonais, nove grupos de nove células e linhas coloridas; valores repetidos em um grupo ou em uma linha são sinalizados como conflito.
 - O grafo local permanece sincronizado com os valores do tabuleiro: cores representam os números, células vazias são cinza e vértices em conflito ficam vermelhos. As conexões ligam o vértice selecionado a seus vizinhos.
+- No Sudoku clássico, use **Ativar vista 3D** para alternar entre o tabuleiro plano e peças em perspectiva. Arraste para girar; toque ou clique em uma peça para selecionar a célula e realçar seus vizinhos. As setas do teclado também movem a seleção. O modo Voronoi permanece em 2D.
 - Em celulares e tablets, o tabuleiro e o grafo ficam lado a lado; os controles e as estatísticas podem ser acessados abaixo.
 - Use **Resolver por coloração** para executar o algoritmo e ver os vértices coloridos progressivamente. As pistas originais não são alteradas.
 - **Reiniciar simulação** restaura o tabuleiro gerado, mantendo as pistas originais.
@@ -49,7 +50,7 @@ A solução final é validada verificando todas as arestas; a interface também 
 - `style.css`: tema escuro e layouts responsivos.
 - `sudoku.js`: geração, grafo de restrições, domínios, validação e backtracking.
 - `cracked.js`: layout de células Voronoi, grupos, linhas, geração e solução do modo alternativo.
-- `app.js`: interação, desenho do tabuleiro e visualização local do grafo.
+- `app.js`: interação, desenho dos tabuleiros 2D/3D e visualização local do grafo.
 - `sudoku-graph-lab.html`: versão executável autônoma com CSS e JavaScript incorporados.
 - `tests/sudoku.test.js` e `tests/cracked.test.js`: testes matemáticos sem dependências para os dois modos. Execute com `node --test`.
 
