@@ -11,9 +11,15 @@ Aplicação web responsiva de coloração de grafos com quatro modalidades dispo
 
 Você pode abrir as quatro modalidades em qualquer ordem. A conclusão das três fases fica salva no navegador, sem bloquear outros modos; o Clássico não altera esse progresso.
 
-## Baixar e executar
+## Jogar online
 
-[Baixar o Sudoku Graph Lab em um único HTML](https://github.com/ettoremari/ProjetoSudoku/raw/refs/heads/feature/sudoku-3d-view/sudoku-graph-lab.html). Salve o arquivo e abra-o em um navegador moderno. A estrutura, os estilos e os scripts estão incorporados; não é necessário instalar dependências ou iniciar um servidor. As fontes Google são opcionais e há alternativas locais.
+Acesse o [Sudoku Graph Lab no GitHub Pages](https://ettoremari.github.io/ProjetoSudoku/). O site é publicado automaticamente quando há atualização na branch `main`.
+
+Na primeira publicação, configure o repositório em **Settings → Pages → Build and deployment → Source: GitHub Actions**.
+
+## Baixar e jogar offline
+
+[Baixar o Sudoku Graph Lab em um único HTML](https://github.com/ettoremari/ProjetoSudoku/raw/refs/heads/main/sudoku-graph-lab.html). Salve o arquivo e abra-o em um navegador moderno. A estrutura, os estilos e os scripts estão incorporados; não é necessário instalar dependências ou iniciar um servidor. As fontes Google são opcionais e há alternativas locais.
 
 Para executar a versão com arquivos separados, abra `index.html` ou inicie um servidor estático:
 
