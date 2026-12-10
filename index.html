@@ -36,7 +36,7 @@
             <span><i class="legend-dot solved-dot"></i>Valor calculado</span>
             <span><i class="legend-dot selected-dot"></i>Vértice selecionado</span>
           </div>
-          <p class="keyboard-hint">Escolha uma célula e use o teclado numérico ou as teclas <kbd>1</kbd>–<kbd>9</kbd>. Apague com <kbd>Backspace</kbd> ou <kbd>Delete</kbd>.</p>
+          <p id="keyboard-hint" class="keyboard-hint">Selecione uma célula ou nó editável e use o teclado numérico. Apague com <kbd>Backspace</kbd> ou <kbd>Delete</kbd>.</p>
         </aside>
 
         <section class="board-panel panel" aria-labelledby="board-title">
@@ -48,13 +48,7 @@
           <div id="sudoku-board" class="sudoku-board" role="grid" aria-label="Tabuleiro de Sudoku"></div>
           <svg id="free-graph-board" class="free-graph-board" viewBox="0 0 520 400" role="grid" aria-label="Grafo livre de coloração" hidden></svg>
           <div class="board-footer"><span id="clue-summary">40 pistas originais</span><span id="board-message" role="status">Selecione uma célula para inspecionar seu vértice.</span></div>
-          <div class="number-pad-wrap" id="number-pad-wrap" aria-label="Paleta de cores">
-            <p class="number-pad-label" id="number-pad-label">INSERIR COR NA CÉLULA SELECIONADA</p>
-            <div id="number-pad" class="number-pad" role="group" aria-label="Cores disponíveis">
-              <button class="number-key" id="erase-key" type="button" aria-label="Apagar o valor da célula selecionada">⌫<span>Apagar</span></button>
-            </div>
-            <p class="number-pad-hint" id="number-pad-hint">Selecione uma célula editável para começar.</p>
-          </div>
+          <input id="device-keyboard-input" class="device-keyboard-input" type="text" inputmode="numeric" pattern="[1-9]*" maxlength="1" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Teclado numérico, digite uma cor de 1 a 9" aria-describedby="keyboard-hint" tabindex="-1">
         </section>
 
         <aside class="insight-panel">

@@ -10,9 +10,7 @@
   const solveButton = document.getElementById('solve-button');
   const resetButton = document.getElementById('reset-button');
   const graphView = document.getElementById('graph-view');
-  const numberPad = document.getElementById('number-pad');
-  const eraseKey = document.getElementById('erase-key');
-  const numberPadHint = document.getElementById('number-pad-hint');
+  const deviceKeyboardInput = document.getElementById('device-keyboard-input');
   const xrayToggle = document.getElementById('xray-toggle');
   const phaseButtons = [...document.querySelectorAll('[data-phase]')];
   const cells = [];
@@ -111,8 +109,9 @@
     resetButton.disabled = value;
     clueSlider.disabled = value || mode.kind === 'graph';
     xrayToggle.disabled = value;
+    deviceKeyboardInput.disabled = value;
+    if (value) deviceKeyboardInput.blur();
     updatePhaseButtons();
-    refreshActionButtons();
   }
 
   function vertexLabel(index) {
@@ -127,38 +126,6 @@
     const origin = givens.has(index) ? ', pista original' : (solvedVertices.has(index) ? ', calculado pelo solucionador' : '');
     const conflict = currentConflicts().has(index) ? ', em conflito com um vizinho' : '';
     return `${vertexLabel(index)}: ${value || 'vazio'}${origin}${conflict}`;
-  }
-
-  function refreshActionButtons() {
-    const locked = selected === null || busy || givens.has(selected);
-    numberPad.querySelectorAll('button[data-value]').forEach((button) => {
-      button.disabled = locked;
-    });
-    eraseKey.disabled = locked;
-    if (busy) numberPadHint.textContent = 'Aguarde a conclusão da coloração.';
-    else if (selected === null) numberPadHint.textContent = 'Selecione uma célula ou nó editável.';
-    else if (givens.has(selected)) numberPadHint.textContent = 'Esta pista original não pode ser alterada.';
-    else numberPadHint.textContent = `${vertexLabel(selected)} · cores disponíveis: ${availableColors(selected).join(', ') || 'nenhuma'}.`;
-  }
-
-  function buildNumberPad() {
-    numberPad.dataset.colors = String(mode.colorCount);
-    numberPad.setAttribute('aria-label', `Cores de 1 a ${mode.colorCount}`);
-    document.getElementById('number-pad-wrap').setAttribute('aria-label', 'Paleta de cores');
-    document.getElementById('number-pad-label').textContent = `ESCOLHA UMA COR · ${mode.colorCount} DISPONÍVEIS`;
-    const keys = Array.from({ length: mode.colorCount }, (_, index) => {
-      const value = index + 1;
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.className = 'number-key';
-      button.dataset.value = String(value);
-      button.setAttribute('aria-label', `Inserir cor ${value}`);
-      button.textContent = String(value);
-      return button;
-    });
-    numberPad.replaceChildren(...keys, eraseKey);
-    document.querySelector('.keyboard-hint').innerHTML = `Selecione um vértice e use a paleta ou as teclas <kbd>1</kbd>–<kbd>${mode.colorCount}</kbd>. Apague com <kbd>Backspace</kbd> ou <kbd>Delete</kbd>.`;
-    refreshActionButtons();
   }
 
   function updateControls() {
@@ -196,7 +163,7 @@
     setText('graph-caption', 'Selecione qualquer vértice para inspecionar suas conexões.');
     setText('graph-legend', `Cores 1–${mode.colorCount} = valores · contorno vermelho = conflito · cinza = vazio`);
     document.querySelector('.footer').innerHTML = 'MRV · GRAU · FORWARD CHECKING <span>—</span> COLORAÇÃO POR GRAFO';
-    buildNumberPad();
+    document.getElementById('keyboard-hint').innerHTML = `Selecione uma célula ou nó editável e digite <kbd>1</kbd>–<kbd>${mode.colorCount}</kbd> no teclado numérico. <kbd>Backspace</kbd> ou <kbd>Delete</kbd> apaga.`;
   }
 
   function configureBoard(puzzleData) {
@@ -336,7 +303,6 @@
     const complete = solved();
     setStatus(conflicts.size ? 'CONFLITO' : (complete ? 'CONCLUÍDO' : 'PRONTO'), conflicts.size ? 'error' : (complete ? 'solved' : ''));
     registerCompletion();
-    refreshActionButtons();
   }
 
   function updateGraph() {
@@ -405,6 +371,10 @@
     render();
     updateGraph();
     setText('board-message', describeSelection(index));
+    if (!busy && !givens.has(index)) {
+      deviceKeyboardInput.value = '';
+      deviceKeyboardInput.focus({ preventScroll: true });
+    }
   }
 
   function setVertexValue(index, value) {
@@ -503,11 +473,19 @@
   }
 
   clueSlider.addEventListener('input', () => { clueOutput.value = clueSlider.value; });
-  numberPad.addEventListener('click', (event) => {
-    const key = event.target.closest('button[data-value]');
-    if (key) setVertexValue(selected, Number(key.dataset.value));
+  deviceKeyboardInput.addEventListener('input', () => {
+    const entry = deviceKeyboardInput.value;
+    deviceKeyboardInput.value = '';
+    if (entry === '0') setVertexValue(selected, 0);
+    else if (/^[1-9]$/.test(entry)) setVertexValue(selected, Number(entry));
   });
-  eraseKey.addEventListener('click', () => setVertexValue(selected, 0));
+  deviceKeyboardInput.addEventListener('keydown', (event) => {
+    if (event.key === 'Backspace' || event.key === 'Delete') {
+      event.preventDefault();
+      deviceKeyboardInput.value = '';
+      setVertexValue(selected, 0);
+    }
+  });
   generateButton.addEventListener('click', () => {
     if (mode.kind !== 'grid' || busy) return;
     const generated = MODES.generatePuzzle(mode, Number(clueSlider.value));
@@ -533,7 +511,7 @@
     if (selected === null || busy || event.altKey || event.ctrlKey || event.metaKey || event.isComposing) return;
     if (event.target.closest && event.target.closest('input, textarea, select, [contenteditable="true"]')) return;
     const target = event.target;
-    const sudokuControl = target.closest && target.closest('.cell, .graph-vertex, .free-node, .number-key');
+    const sudokuControl = target.closest && target.closest('.cell, .graph-vertex, .free-node');
     const otherControl = target.closest && target.closest('button, a, [role="button"]') && !sudokuControl;
     if (otherControl) return;
     const maxColor = mode.colorCount;

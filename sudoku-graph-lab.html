@@ -140,23 +140,11 @@ kbd { border: 1px solid #3c4b60; border-radius: 3px; padding: 1px 4px; color: #b
 
 
 /* Entrada manual e grafo de restrições interativo */
-.cell, .number-key, .graph-vertex { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.cell, .graph-vertex { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
 .cell.peer-filled { background: #203346; }
 .cell.peer-empty { background: #172536; }
-.cell:focus-visible, .number-key:focus-visible { outline: 2px solid var(--cyan); outline-offset: -2px; z-index: 2; }
-
-.number-pad-wrap { margin-top: 16px; padding-top: 13px; border-top: 1px solid #263345; }
-.number-pad-label { margin: 0 0 9px; color: #74849a; font: 9px 'DM Mono', monospace; letter-spacing: .08em; }
-.number-pad { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; max-width: 390px; margin: 0 auto; }
-.number-key { min-height: 42px; border: 1px solid #34465c; border-radius: 7px; background: #172437; color: #e7eef8; font: 600 16px 'DM Mono', monospace; cursor: pointer; transition: background .15s ease, border-color .15s ease, transform .15s ease; }
-.number-key:hover:not(:disabled) { border-color: var(--cyan); background: #1c3442; color: var(--cyan); }
-.number-key:active:not(:disabled) { transform: scale(.97); }
-.number-key:disabled { opacity: .42; cursor: not-allowed; }
-#erase-key { display: flex; align-items: center; justify-content: center; gap: 7px; color: #ffbf9b; border-color: #644450; }
-#erase-key span { font: 10px 'DM Sans', sans-serif; }
-#erase-key:hover:not(:disabled) { border-color: #ff8585; background: #351f2a; color: #ffb1b1; }
-.number-pad-spacer { min-height: 42px; }
-.number-pad-hint { min-height: 14px; margin: 8px 0 0; text-align: center; color: #738197; font-size: 10px; }
+.cell:focus-visible { outline: 2px solid var(--cyan); outline-offset: -2px; z-index: 2; }
+.device-keyboard-input { position: fixed; left: 0; bottom: 0; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; opacity: 0; }
 
 .graph-legend { grid-column: 1 / -1; margin: 6px 0 0; text-align: center; color: #74849a; font-size: 9px; line-height: 1.45; }
 .graph-edge { transition: stroke .15s ease, opacity .15s ease; }
@@ -183,20 +171,12 @@ kbd { border: 1px solid #3c4b60; border-radius: 3px; padding: 1px 4px; color: #b
 .graph-vertex-selected .graph-node-label { font-size: 7px; }
 
 @media (max-width: 620px) {
-  .number-pad-wrap { margin-top: 13px; }
-  .number-pad { max-width: 360px; gap: 6px; }
-  .number-key, .number-pad-spacer { min-height: 44px; }
   .insight-panel { grid-row: 2; }
   .control-panel { grid-row: 3; }
   .graph-panel { grid-template-columns: minmax(0, 1fr); }
   #graph-view { grid-column: 1; grid-row: auto; width: min(100%, 280px); margin: 10px auto 6px; }
   .graph-panel .panel-heading, .graph-panel .section-copy, .graph-caption, .graph-legend { grid-column: 1; }
   .graph-legend { font-size: 8px; }
-}
-@media (max-width: 380px) {
-  .number-pad { gap: 5px; }
-  .number-key, .number-pad-spacer { min-height: 42px; }
-  .number-pad-label { font-size: 8px; }
 }
 
 .graph-vertex-selected.graph-vertex-conflict .graph-node { fill: #ff667b !important; stroke: #fff0f2; }
@@ -226,11 +206,6 @@ kbd { border: 1px solid #3c4b60; border-radius: 3px; padding: 1px 4px; color: #b
   .graph-legend { font-size: 7px; }
   .board-footer { display: grid; justify-content: stretch; gap: 5px; }
   #board-message { text-align: left; }
-  .number-pad-wrap { margin-top: 10px; padding-top: 9px; }
-  .number-pad-label { font-size: 7px; }
-  .number-pad { gap: 4px; }
-  .number-key, .number-pad-spacer { min-height: 38px; }
-  .number-key { font-size: 14px; }
 }
 
 @media (min-width: 621px) and (max-width: 760px) {
@@ -284,7 +259,6 @@ kbd { border: 1px solid #3c4b60; border-radius: 3px; padding: 1px 4px; color: #b
 .free-node text { fill: #f3f7fc; font: 600 17px 'DM Mono', monospace; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
 .free-node .node-index { fill: #9bacbf; font: 10px 'DM Mono', monospace; }
 .free-node:focus-visible .free-node-halo { stroke: var(--cyan); stroke-width: 4; }
-.number-pad[data-colors="4"] { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 @media (max-width: 620px) {
   .phase-navigation { gap: 4px; margin-bottom: 14px; }
   .phase-step { min-height: 48px; padding: 6px 4px; }
@@ -350,7 +324,7 @@ kbd { border: 1px solid #3c4b60; border-radius: 3px; padding: 1px 4px; color: #b
             <span><i class="legend-dot solved-dot"></i>Valor calculado</span>
             <span><i class="legend-dot selected-dot"></i>Vértice selecionado</span>
           </div>
-          <p class="keyboard-hint">Escolha uma célula e use o teclado numérico ou as teclas <kbd>1</kbd>–<kbd>9</kbd>. Apague com <kbd>Backspace</kbd> ou <kbd>Delete</kbd>.</p>
+          <p id="keyboard-hint" class="keyboard-hint">Selecione uma célula ou nó editável e use o teclado numérico. Apague com <kbd>Backspace</kbd> ou <kbd>Delete</kbd>.</p>
         </aside>
 
         <section class="board-panel panel" aria-labelledby="board-title">
@@ -362,13 +336,7 @@ kbd { border: 1px solid #3c4b60; border-radius: 3px; padding: 1px 4px; color: #b
           <div id="sudoku-board" class="sudoku-board" role="grid" aria-label="Tabuleiro de Sudoku"></div>
           <svg id="free-graph-board" class="free-graph-board" viewBox="0 0 520 400" role="grid" aria-label="Grafo livre de coloração" hidden></svg>
           <div class="board-footer"><span id="clue-summary">40 pistas originais</span><span id="board-message" role="status">Selecione uma célula para inspecionar seu vértice.</span></div>
-          <div class="number-pad-wrap" id="number-pad-wrap" aria-label="Paleta de cores">
-            <p class="number-pad-label" id="number-pad-label">INSERIR COR NA CÉLULA SELECIONADA</p>
-            <div id="number-pad" class="number-pad" role="group" aria-label="Cores disponíveis">
-              <button class="number-key" id="erase-key" type="button" aria-label="Apagar o valor da célula selecionada">⌫<span>Apagar</span></button>
-            </div>
-            <p class="number-pad-hint" id="number-pad-hint">Selecione uma célula editável para começar.</p>
-          </div>
+          <input id="device-keyboard-input" class="device-keyboard-input" type="text" inputmode="numeric" pattern="[1-9]*" maxlength="1" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Teclado numérico, digite uma cor de 1 a 9" aria-describedby="keyboard-hint" tabindex="-1">
         </section>
 
         <aside class="insight-panel">
@@ -877,9 +845,7 @@ kbd { border: 1px solid #3c4b60; border-radius: 3px; padding: 1px 4px; color: #b
   const solveButton = document.getElementById('solve-button');
   const resetButton = document.getElementById('reset-button');
   const graphView = document.getElementById('graph-view');
-  const numberPad = document.getElementById('number-pad');
-  const eraseKey = document.getElementById('erase-key');
-  const numberPadHint = document.getElementById('number-pad-hint');
+  const deviceKeyboardInput = document.getElementById('device-keyboard-input');
   const xrayToggle = document.getElementById('xray-toggle');
   const phaseButtons = [...document.querySelectorAll('[data-phase]')];
   const cells = [];
@@ -978,8 +944,9 @@ kbd { border: 1px solid #3c4b60; border-radius: 3px; padding: 1px 4px; color: #b
     resetButton.disabled = value;
     clueSlider.disabled = value || mode.kind === 'graph';
     xrayToggle.disabled = value;
+    deviceKeyboardInput.disabled = value;
+    if (value) deviceKeyboardInput.blur();
     updatePhaseButtons();
-    refreshActionButtons();
   }
 
   function vertexLabel(index) {
@@ -994,38 +961,6 @@ kbd { border: 1px solid #3c4b60; border-radius: 3px; padding: 1px 4px; color: #b
     const origin = givens.has(index) ? ', pista original' : (solvedVertices.has(index) ? ', calculado pelo solucionador' : '');
     const conflict = currentConflicts().has(index) ? ', em conflito com um vizinho' : '';
     return `${vertexLabel(index)}: ${value || 'vazio'}${origin}${conflict}`;
-  }
-
-  function refreshActionButtons() {
-    const locked = selected === null || busy || givens.has(selected);
-    numberPad.querySelectorAll('button[data-value]').forEach((button) => {
-      button.disabled = locked;
-    });
-    eraseKey.disabled = locked;
-    if (busy) numberPadHint.textContent = 'Aguarde a conclusão da coloração.';
-    else if (selected === null) numberPadHint.textContent = 'Selecione uma célula ou nó editável.';
-    else if (givens.has(selected)) numberPadHint.textContent = 'Esta pista original não pode ser alterada.';
-    else numberPadHint.textContent = `${vertexLabel(selected)} · cores disponíveis: ${availableColors(selected).join(', ') || 'nenhuma'}.`;
-  }
-
-  function buildNumberPad() {
-    numberPad.dataset.colors = String(mode.colorCount);
-    numberPad.setAttribute('aria-label', `Cores de 1 a ${mode.colorCount}`);
-    document.getElementById('number-pad-wrap').setAttribute('aria-label', 'Paleta de cores');
-    document.getElementById('number-pad-label').textContent = `ESCOLHA UMA COR · ${mode.colorCount} DISPONÍVEIS`;
-    const keys = Array.from({ length: mode.colorCount }, (_, index) => {
-      const value = index + 1;
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.className = 'number-key';
-      button.dataset.value = String(value);
-      button.setAttribute('aria-label', `Inserir cor ${value}`);
-      button.textContent = String(value);
-      return button;
-    });
-    numberPad.replaceChildren(...keys, eraseKey);
-    document.querySelector('.keyboard-hint').innerHTML = `Selecione um vértice e use a paleta ou as teclas <kbd>1</kbd>–<kbd>${mode.colorCount}</kbd>. Apague com <kbd>Backspace</kbd> ou <kbd>Delete</kbd>.`;
-    refreshActionButtons();
   }
 
   function updateControls() {
@@ -1063,7 +998,7 @@ kbd { border: 1px solid #3c4b60; border-radius: 3px; padding: 1px 4px; color: #b
     setText('graph-caption', 'Selecione qualquer vértice para inspecionar suas conexões.');
     setText('graph-legend', `Cores 1–${mode.colorCount} = valores · contorno vermelho = conflito · cinza = vazio`);
     document.querySelector('.footer').innerHTML = 'MRV · GRAU · FORWARD CHECKING <span>—</span> COLORAÇÃO POR GRAFO';
-    buildNumberPad();
+    document.getElementById('keyboard-hint').innerHTML = `Selecione uma célula ou nó editável e digite <kbd>1</kbd>–<kbd>${mode.colorCount}</kbd> no teclado numérico. <kbd>Backspace</kbd> ou <kbd>Delete</kbd> apaga.`;
   }
 
   function configureBoard(puzzleData) {
@@ -1203,7 +1138,6 @@ kbd { border: 1px solid #3c4b60; border-radius: 3px; padding: 1px 4px; color: #b
     const complete = solved();
     setStatus(conflicts.size ? 'CONFLITO' : (complete ? 'CONCLUÍDO' : 'PRONTO'), conflicts.size ? 'error' : (complete ? 'solved' : ''));
     registerCompletion();
-    refreshActionButtons();
   }
 
   function updateGraph() {
@@ -1272,6 +1206,10 @@ kbd { border: 1px solid #3c4b60; border-radius: 3px; padding: 1px 4px; color: #b
     render();
     updateGraph();
     setText('board-message', describeSelection(index));
+    if (!busy && !givens.has(index)) {
+      deviceKeyboardInput.value = '';
+      deviceKeyboardInput.focus({ preventScroll: true });
+    }
   }
 
   function setVertexValue(index, value) {
@@ -1370,11 +1308,19 @@ kbd { border: 1px solid #3c4b60; border-radius: 3px; padding: 1px 4px; color: #b
   }
 
   clueSlider.addEventListener('input', () => { clueOutput.value = clueSlider.value; });
-  numberPad.addEventListener('click', (event) => {
-    const key = event.target.closest('button[data-value]');
-    if (key) setVertexValue(selected, Number(key.dataset.value));
+  deviceKeyboardInput.addEventListener('input', () => {
+    const entry = deviceKeyboardInput.value;
+    deviceKeyboardInput.value = '';
+    if (entry === '0') setVertexValue(selected, 0);
+    else if (/^[1-9]$/.test(entry)) setVertexValue(selected, Number(entry));
   });
-  eraseKey.addEventListener('click', () => setVertexValue(selected, 0));
+  deviceKeyboardInput.addEventListener('keydown', (event) => {
+    if (event.key === 'Backspace' || event.key === 'Delete') {
+      event.preventDefault();
+      deviceKeyboardInput.value = '';
+      setVertexValue(selected, 0);
+    }
+  });
   generateButton.addEventListener('click', () => {
     if (mode.kind !== 'grid' || busy) return;
     const generated = MODES.generatePuzzle(mode, Number(clueSlider.value));
@@ -1400,7 +1346,7 @@ kbd { border: 1px solid #3c4b60; border-radius: 3px; padding: 1px 4px; color: #b
     if (selected === null || busy || event.altKey || event.ctrlKey || event.metaKey || event.isComposing) return;
     if (event.target.closest && event.target.closest('input, textarea, select, [contenteditable="true"]')) return;
     const target = event.target;
-    const sudokuControl = target.closest && target.closest('.cell, .graph-vertex, .free-node, .number-key');
+    const sudokuControl = target.closest && target.closest('.cell, .graph-vertex, .free-node');
     const otherControl = target.closest && target.closest('button, a, [role="button"]') && !sudokuControl;
     if (otherControl) return;
     const maxColor = mode.colorCount;
