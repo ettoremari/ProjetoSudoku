@@ -265,31 +265,6 @@ kbd { border: 1px solid #3c4b60; border-radius: 3px; padding: 1px 4px; color: #b
   .footer { line-height: 1.8; font-size: 8px; }
 }
 
-.board-mode-selector { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; }
-.mode-label { flex: 0 0 auto; margin: 0; color: #74849a; font: 8px 'DM Mono', monospace; letter-spacing: .08em; }
-.mode-select { flex: 1; min-width: 0; min-height: 34px; margin: 0; padding: 0 8px; border: 1px solid #34465c; border-radius: 7px; background: #172437; color: var(--text); font-size: 10px; }
-.mode-select:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
-#voronoi-board { display: none; width: 100%; max-width: 740px; height: auto; margin: 0 auto; overflow: visible; touch-action: manipulation; }
-.voronoi-cell { cursor: pointer; outline: none; }
-.voronoi-cell-shape { fill: #101a28; stroke: #52647a; stroke-width: .9; vector-effect: non-scaling-stroke; transition: fill .15s ease, stroke .15s ease; }
-.voronoi-cell:hover .voronoi-cell-shape { fill: #1a2a3b; }
-.voronoi-cell.given .voronoi-cell-shape { fill: #14232d; }
-.voronoi-cell.selected .voronoi-cell-shape { fill: #382d20; stroke: var(--orange); stroke-width: 2; }
-.voronoi-cell.peer .voronoi-cell-shape { fill: #16283a; }
-.voronoi-cell.conflict .voronoi-cell-shape { fill: #401d2a; stroke: #ff8585; stroke-width: 1.6; }
-.voronoi-cell-value { fill: #c5d1df; font: 500 54px 'DM Mono', monospace; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
-.voronoi-cell-value.given { fill: var(--cyan); }
-.voronoi-cell-value.solved { fill: var(--violet); }
-.voronoi-run { fill: none; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; opacity: .75; pointer-events: none; vector-effect: non-scaling-stroke; }
-.voronoi-group-edge { stroke: #07101a; stroke-width: 3; stroke-linecap: round; pointer-events: none; vector-effect: non-scaling-stroke; }
-.voronoi-cell:focus-visible .voronoi-cell-shape { stroke: var(--cyan); stroke-width: 2; }
-@media (max-width: 760px) {
-  .mode-label { font-size: 8px; }
-  .board-mode-selector { gap: 5px; margin-bottom: 9px; }
-  .mode-select { min-height: 32px; font-size: 9px; }
-  .voronoi-cell-value { font-size: 54px; }
-}
-
 .board-view-toolbar { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; min-height: 32px; }
 .view-toggle, .view-reset { min-height: 31px; padding: 0 10px; border: 1px solid #3b6470; border-radius: 7px; background: #132b35; color: #8ce4df; font-size: 10px; cursor: pointer; }
 .view-toggle:hover:not(:disabled), .view-reset:hover { border-color: var(--cyan); background: #193742; }

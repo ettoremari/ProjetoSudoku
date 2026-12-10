@@ -2,10 +2,6 @@
   'use strict';
 
   const boardElement = document.getElementById('sudoku-board');
-  const voronoiBoard = document.getElementById('voronoi-board');
-  const modeSelect = document.getElementById('game-mode');
-  const boardTitle = document.getElementById('board-title');
-  const graphCopy = document.querySelector('.graph-panel .section-copy');
   const clueSlider = document.getElementById('clue-count');
   const clueOutput = document.getElementById('clue-output');
   const generateButton = document.getElementById('generate-button');
@@ -22,10 +18,8 @@
   const boardViewReset = document.getElementById('board-view-reset');
   const boardViewHint = document.getElementById('board-view-hint');
   const cells = [];
-  let mode = 'classic';
   let puzzle;
   let givens;
-  let crackedPuzzle = null;
   let selected = null;
   let busy = false;
   let threeDActive = false;
@@ -61,7 +55,6 @@
     generateButton.disabled = value;
     solveButton.disabled = value;
     resetButton.disabled = value;
-    modeSelect.disabled = value;
     refreshActionButtons();
   }
 
@@ -71,7 +64,7 @@
   }
 
   function currentGraph() {
-    return mode === 'cracked' ? crackedPuzzle.layout.graph : Sudoku.GRAPH;
+    return Sudoku.GRAPH;
   }
 
   function projectThreeDPoint(x, y, z, unit, centerX, centerY) {
@@ -202,46 +195,35 @@
   }
 
   function setThreeDView(active) {
-    threeDActive = Boolean(active && mode === 'classic');
-    boardElement.style.display = threeDActive ? 'none' : (mode === 'classic' ? 'grid' : 'none');
+    threeDActive = Boolean(active);
+    boardElement.style.display = threeDActive ? 'none' : 'grid';
     threeDView.hidden = !threeDActive;
     boardViewToggle.setAttribute('aria-pressed', String(threeDActive));
     boardViewToggle.textContent = threeDActive ? 'Voltar à vista 2D' : 'Ativar vista 3D';
     boardViewReset.hidden = !threeDActive;
-    boardViewHint.textContent = mode === 'cracked'
-      ? 'O modo Voronoi permanece na vista 2D.'
-      : (threeDActive ? 'Arraste o tabuleiro para girar.' : 'Disponível no Sudoku clássico 9×9.');
+    boardViewHint.textContent = threeDActive ? 'Arraste o tabuleiro para girar.' : 'Vista 3D interativa disponível.';
     if (threeDActive) window.requestAnimationFrame(resizeThreeDBoard);
   }
 
   function findConflicts(board) {
-    return mode === 'cracked'
-      ? CrackedSudoku.findConflicts(board, currentGraph())
-      : Sudoku.findConflicts(board);
+    return Sudoku.findConflicts(board);
   }
 
   function availableColors(board, vertex) {
-    return mode === 'cracked'
-      ? CrackedSudoku.availableColors(board, vertex, currentGraph())
-      : Sudoku.availableColors(board, vertex);
+    return Sudoku.availableColors(board, vertex);
   }
 
   function isSolved(board) {
-    return mode === 'cracked'
-      ? CrackedSudoku.isSolved(board, currentGraph())
-      : Sudoku.isSolved(board);
+    return Sudoku.isSolved(board);
   }
 
   function solve(board) {
-    return mode === 'cracked'
-      ? CrackedSudoku.solve(board, currentGraph())
-      : Sudoku.solve(board);
+    return Sudoku.solve(board);
   }
 
   function cellLabel(index, value = Number(cells[index].dataset.value) || 0) {
     const origin = givens.has(index) ? ', pista original' : (cells[index].classList.contains('solved') ? ', calculado pelo solucionador' : '');
     const conflict = cells[index].classList.contains('conflict') ? ', em conflito com um vizinho' : '';
-    if (mode === 'cracked') return `Célula Voronoi ${index + 1}: ${value || 'vazia'}${origin}${conflict}`;
     const row = Math.floor(index / 9) + 1;
     const column = (index % 9) + 1;
     return `Vértice ${index + 1}, linha ${row}, coluna ${column}: ${value || 'vazio'}${origin}${conflict}`;
@@ -270,7 +252,6 @@
     const solved = isSolved(board);
     setStatus(conflicts.size ? 'CONFLITO' : (solved ? 'CONCLUÍDO' : 'PRONTO'),
       conflicts.size ? 'error' : (solved ? 'solved' : ''));
-    if (mode === 'cracked') renderVoronoi(board, conflicts);
     drawThreeDBoard(board, conflicts);
     refreshActionButtons();
   }
@@ -279,74 +260,6 @@
     const element = document.createElementNS(namespace, tag);
     Object.entries(attributes).forEach(([name, value]) => element.setAttribute(name, String(value)));
     return element;
-  }
-
-  function renderVoronoi(board, conflicts) {
-    const namespace = 'http://www.w3.org/2000/svg';
-    const layout = crackedPuzzle.layout;
-    voronoiBoard.setAttribute('viewBox', `0 0 ${layout.width} ${layout.height}`);
-    voronoiBoard.replaceChildren();
-    layout.cells.forEach((cellData, index) => {
-      const value = board[Math.floor(index / 9)][index % 9];
-      const group = createSvgElement(namespace, 'g', {
-        class: `voronoi-cell${givens.has(index) ? ' given' : ''}${cells[index].classList.contains('solved') ? ' solved' : ''}${selected === index ? ' selected' : ''}${selected !== null && currentGraph()[selected].includes(index) ? ' peer' : ''}${conflicts.has(index) ? ' conflict' : ''}`,
-        tabindex: 0,
-        role: 'gridcell',
-        'aria-selected': selected === index,
-        'aria-label': cellLabel(index, value),
-        'data-vertex': index,
-      });
-      group.append(createSvgElement(namespace, 'polygon', {
-        points: cellData.polygon.map((point) => `${point.x},${point.y}`).join(' '),
-        class: 'voronoi-cell-shape',
-      }));
-      group.addEventListener('click', () => selectCell(index));
-      group.addEventListener('keydown', (event) => {
-        if (event.key === 'Enter' || event.key === ' ') {
-          event.preventDefault();
-          selectCell(index);
-        }
-      });
-      voronoiBoard.append(group);
-    });
-
-    layout.runs.forEach((run, runIndex) => {
-      const points = run.map((vertex) => {
-        const { x, y } = layout.cells[vertex].centroid;
-        return `${x},${y}`;
-      }).join(' ');
-      voronoiBoard.append(createSvgElement(namespace, 'polyline', {
-        points,
-        class: 'voronoi-run',
-        stroke: `hsl(${(runIndex * 137.508) % 360} 72% 63%)`,
-        'aria-hidden': 'true',
-      }));
-    });
-
-    layout.cells.forEach((cellData, index) => {
-      cellData.neighborsBySide.forEach((neighbor, side) => {
-        if (neighbor === null || neighbor < index || cellData.groupId === layout.cells[neighbor].groupId) return;
-        const start = cellData.polygon[side];
-        const end = cellData.polygon[(side + 1) % cellData.polygon.length];
-        voronoiBoard.append(createSvgElement(namespace, 'line', {
-          x1: start.x, y1: start.y, x2: end.x, y2: end.y,
-          class: 'voronoi-group-edge',
-        }));
-      });
-    });
-
-    layout.cells.forEach((cellData, index) => {
-      const value = board[Math.floor(index / 9)][index % 9];
-      if (!value) return;
-      const label = createSvgElement(namespace, 'text', {
-        x: cellData.centroid.x,
-        y: cellData.centroid.y,
-        class: `voronoi-cell-value${givens.has(index) ? ' given' : (cells[index].classList.contains('solved') ? ' solved' : '')}`,
-        'aria-hidden': 'true',
-      });
-      label.textContent = String(value);
-      voronoiBoard.append(label);
-    });
   }
 
   function updateGraph() {
@@ -417,7 +330,7 @@
     points.forEach(({ x, y, vertex }) => addVertex(vertex, x, y));
     addVertex(selected, centerX, centerY, true);
     const filledNeighbors = neighbors.filter((vertex) => board[Math.floor(vertex / 9)][vertex % 9] !== 0).length;
-    const location = mode === 'cracked' ? `Célula Voronoi ${selected + 1}` : `V${selected + 1} · L${selectedRow} C${selectedColumn}`;
+    const location = `V${selected + 1} · L${selectedRow} C${selectedColumn}`;
     graphView.setAttribute('aria-label', `${location}, com ${neighbors.length} vizinhos: ${filledNeighbors} preenchidos e ${neighbors.length - filledNeighbors} vazios.`);
     setText('graph-caption', `${location} · ${neighbors.length} conexões · ${filledNeighbors} preenchidos`);
   }
@@ -427,7 +340,7 @@
     const column = (index % 9) + 1;
     const neighbors = currentGraph()[index];
     const filledNeighbors = neighbors.filter((vertex) => board[Math.floor(vertex / 9)][vertex % 9] !== 0).length;
-    const location = mode === 'cracked' ? `Célula Voronoi ${index + 1}` : `V${index + 1} (L${row}, C${column})`;
+    const location = `V${index + 1} (L${row}, C${column})`;
     if (value) return `${location} · cor ${value} · ${filledNeighbors}/${neighbors.length} vizinhos preenchidos.`;
     const colors = availableColors(board, index);
     return `${location} · cores disponíveis: ${colors.join(', ') || 'nenhuma'} · ${filledNeighbors}/${neighbors.length} vizinhos preenchidos.`;
@@ -455,28 +368,16 @@
   }
 
   function initializeBoard() {
-    const generated = mode === 'cracked'
-      ? CrackedSudoku.generatePuzzle(Number(clueSlider.value))
-      : Sudoku.generatePuzzle(Number(clueSlider.value));
-    if (mode === 'cracked') threeDActive = false;
-    crackedPuzzle = mode === 'cracked' ? generated : null;
+    const generated = Sudoku.generatePuzzle(Number(clueSlider.value));
     puzzle = generated.puzzle.map((row) => row.slice());
     givens = generated.givens;
     selected = Array.from({ length: 81 }, (_, index) => index).find((index) => !givens.has(index)) ?? 0;
-    boardViewToggle.disabled = mode !== 'classic';
-    boardElement.style.display = mode === 'classic' && !threeDActive ? 'grid' : 'none';
+    boardElement.style.display = threeDActive ? 'none' : 'grid';
     threeDView.hidden = !threeDActive;
     boardViewToggle.setAttribute('aria-pressed', String(threeDActive));
     boardViewToggle.textContent = threeDActive ? 'Voltar à vista 2D' : 'Ativar vista 3D';
     boardViewReset.hidden = !threeDActive;
-    boardViewHint.textContent = mode === 'cracked'
-      ? 'O modo Voronoi permanece na vista 2D.'
-      : (threeDActive ? 'Arraste o tabuleiro para girar.' : 'Disponível no Sudoku clássico 9×9.');
-    voronoiBoard.style.display = mode === 'cracked' ? 'block' : 'none';
-    boardTitle.textContent = mode === 'cracked' ? 'Tabuleiro Voronoi' : 'Tabuleiro';
-    graphCopy.textContent = mode === 'cracked'
-      ? 'Vizinhos compartilham grupo ou linha colorida. Selecione uma célula para explorar o grafo.'
-      : 'Cada ponto é uma célula ligada por linha, coluna ou bloco. Selecione um ponto para ir até a célula no tabuleiro.';
+    boardViewHint.textContent = threeDActive ? 'Arraste o tabuleiro para girar.' : 'Vista 3D interativa disponível.';
     boardElement.replaceChildren();
     cells.length = 0;
     for (let index = 0; index < 81; index += 1) {
@@ -528,9 +429,7 @@
     }
     setBusy(true);
     setStatus('COLORINDO');
-    setText('board-message', mode === 'cracked'
-      ? 'O solucionador aplica as restrições dos grupos e linhas coloridas.'
-      : 'MRV seleciona um vértice; grau desempata e forward checking propaga domínios.');
+    setText('board-message', 'MRV seleciona um vértice; grau desempata e forward checking propaga domínios.');
     const start = performance.now();
     window.setTimeout(() => {
       const result = solve(board);
@@ -567,17 +466,13 @@
         setBusy(false);
         setStatus('CONCLUÍDO', 'solved');
         setText('board-message', isSolved(currentBoard())
-          ? (mode === 'cracked' ? 'Solução validada: grupos e linhas coloridas sem repetições.' : 'Solução validada: linhas, colunas e blocos sem conflitos.')
+          ? 'Solução validada: linhas, colunas e blocos sem conflitos.'
           : 'A solução encontrou um conflito.');
       };
       revealNextColor();
     }, 20);
   }
 
-  modeSelect.addEventListener('change', () => {
-    mode = modeSelect.value;
-    initializeBoard();
-  });
   clueSlider.addEventListener('input', () => { clueOutput.value = clueSlider.value; });
   numberPad.addEventListener('click', (event) => {
     const key = event.target.closest('button[data-value]');
