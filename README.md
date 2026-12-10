@@ -1,6 +1,6 @@
 # Sudoku Graph Lab
 
-Aplicação web responsiva de Sudoku clássico 9×9. Cada célula é um vértice, os valores de 1 a 9 são as cores e o grafo representa as restrições do jogo. A interface oferece o tabuleiro plano e uma vista 3D interativa.
+Aplicação web responsiva de Sudoku clássico 9×9. Cada célula é um vértice, os valores de 1 a 9 são as cores e o grafo representa as restrições do jogo.
 
 ## Versão em um único HTML
 
@@ -22,7 +22,6 @@ Depois, acesse `http://localhost:8000`. Os arquivos estáticos também podem ser
 - Selecione uma célula para inspecionar seu vértice e seus 20 vizinhos; em células vazias, a interface mostra as cores disponíveis. Selecione também qualquer vértice do grafo para sincronizar a seleção com a célula correspondente.
 - Para jogar manualmente em celular ou computador, selecione uma célula editável e use o teclado numérico virtual ou digite `1`–`9`; use `Backspace`, `Delete` ou `0` para limpar. As pistas originais ficam protegidas; conflitos em linhas, colunas e blocos são destacados.
 - O grafo local permanece sincronizado com os valores do tabuleiro: cores representam os números, células vazias são cinza e vértices em conflito ficam vermelhos. As conexões ligam o vértice selecionado a seus vizinhos.
-- Use **Ativar vista 3D** para alternar entre o tabuleiro plano e peças em perspectiva. Arraste para girar; toque ou clique em uma peça para selecionar a célula e realçar seus vizinhos. As setas do teclado também movem a seleção.
 - Em celulares e tablets, o tabuleiro e o grafo ficam lado a lado; os controles e as estatísticas podem ser acessados abaixo.
 - Use **Resolver por coloração** para executar o algoritmo e ver os vértices coloridos progressivamente. As pistas originais não são alteradas.
 - **Reiniciar simulação** restaura o tabuleiro gerado, mantendo as pistas originais.
@@ -48,6 +47,6 @@ A solução final é validada verificando todas as arestas; a interface também 
 - `index.html`: estrutura e controles da aplicação.
 - `style.css`: tema escuro e layouts responsivos.
 - `sudoku.js`: geração, grafo de restrições, domínios, validação e backtracking.
-- `app.js`: interação, desenho dos tabuleiros 2D/3D e visualização local do grafo.
+- `app.js`: interação, desenho do tabuleiro e visualização local do grafo.
 - `sudoku-graph-lab.html`: versão executável autônoma com CSS e JavaScript incorporados.
 - `tests/sudoku.test.js`: testes matemáticos sem dependências. Execute com `node --test`.
