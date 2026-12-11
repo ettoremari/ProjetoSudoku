@@ -33,7 +33,7 @@ Acesse `http://localhost:8000`.
 
 Selecione uma célula ou nó editável e digite uma cor pelo teclado do aparelho. O celular abre o teclado numérico ao selecionar um espaço vazio. Use `1`–`4` no Mini e no Grafo Livre, ou `1`–`9` nas grades 9×9. `Backspace`, `Delete` ou `0` apaga o valor. As pistas não podem ser alteradas; conflitos entre vizinhos aparecem destacados.
 
-Use **Resolver por coloração** para animar a solução ou **Reiniciar simulação** para restaurar o puzzle. Nas grades, o controle de pistas escolhe a quantidade exata de valores iniciais. No Jigsaw, ligue o **Raio-X** para ver os limites das regiões.
+Use **Resolver por coloração** para animar a solução ou **Reiniciar simulação** para restaurar o puzzle. O cronômetro começa na primeira jogada, para quando o puzzle é concluído e zera ao reiniciar, gerar outro puzzle ou trocar de modalidade. Nas grades, o controle de pistas escolhe a quantidade exata de valores iniciais. No Jigsaw, ligue o **Raio-X** para ver os limites das regiões.
 
 ## Modelagem e algoritmo
 

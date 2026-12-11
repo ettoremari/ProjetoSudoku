@@ -27,6 +27,10 @@
   let selected = null;
   let busy = false;
   let xrayActive = false;
+  let gameTimerStartedAt = null;
+  let gameTimerElapsedMs = 0;
+  let gameTimerInterval = null;
+  let gameTimerFinished = false;
 
   try {
     const saved = JSON.parse(localStorage.getItem(solvedStorageKey) || '{}');
@@ -38,6 +42,46 @@
   function setText(id, value) {
     const element = document.getElementById(id);
     if (element) element.textContent = value;
+  }
+
+  function updateGameTimer() {
+    const elapsedMs = gameTimerElapsedMs + (gameTimerStartedAt === null ? 0 : performance.now() - gameTimerStartedAt);
+    const totalSeconds = Math.floor(elapsedMs / 1000);
+    const hours = Math.floor(totalSeconds / 3600);
+    const minutes = Math.floor((totalSeconds % 3600) / 60);
+    const seconds = totalSeconds % 60;
+    const pad = (value) => String(value).padStart(2, '0');
+    const formatted = hours ? `${pad(hours)}:${pad(minutes)}:${pad(seconds)}` : `${pad(minutes)}:${pad(seconds)}`;
+    setText('game-timer', formatted);
+  }
+
+  function startGameTimer() {
+    if (gameTimerStartedAt !== null || gameTimerFinished) return;
+    gameTimerStartedAt = performance.now();
+    gameTimerInterval = window.setInterval(updateGameTimer, 250);
+    updateGameTimer();
+  }
+
+  function stopGameTimer(finished = false) {
+    if (gameTimerStartedAt !== null) {
+      gameTimerElapsedMs += performance.now() - gameTimerStartedAt;
+      gameTimerStartedAt = null;
+    }
+    if (gameTimerInterval !== null) {
+      window.clearInterval(gameTimerInterval);
+      gameTimerInterval = null;
+    }
+    gameTimerFinished = gameTimerFinished || finished;
+    updateGameTimer();
+  }
+
+  function resetGameTimer() {
+    if (gameTimerInterval !== null) window.clearInterval(gameTimerInterval);
+    gameTimerStartedAt = null;
+    gameTimerElapsedMs = 0;
+    gameTimerInterval = null;
+    gameTimerFinished = false;
+    updateGameTimer();
   }
 
   function setStatus(label, state = '') {
@@ -173,6 +217,7 @@
     solvedVertices = new Set();
     selected = values.findIndex((value, index) => !givens.has(index));
     if (selected < 0 && values.length) selected = 0;
+    resetGameTimer();
     cells.length = 0;
     boardElement.replaceChildren();
     if (mode.kind === 'grid') {
@@ -301,6 +346,7 @@
     setText('edge-count', String(graph.reduce((total, neighbors) => total + neighbors.length, 0) / 2));
     setText('clue-summary', mode.kind === 'graph' ? '12 nós · 18 conexões' : `${givens.size} pistas originais`);
     const complete = solved();
+    if (complete) stopGameTimer(true);
     setStatus(conflicts.size ? 'CONFLITO' : (complete ? 'CONCLUÍDO' : 'PRONTO'), conflicts.size ? 'error' : (complete ? 'solved' : ''));
     registerCompletion();
   }
@@ -379,6 +425,7 @@
 
   function setVertexValue(index, value) {
     if (index === null || givens.has(index) || busy || !Number.isInteger(value) || value < 0 || value > mode.colorCount) return;
+    if (value > 0) startGameTimer();
     values[index] = value;
     solvedVertices.delete(index);
     render();
@@ -394,6 +441,7 @@
     solvedVertices = new Set();
     selected = values.findIndex((value, index) => !givens.has(index));
     if (selected < 0 && values.length) selected = 0;
+    resetGameTimer();
     setText('elapsed-time', '—');
     render();
     updateGraph();

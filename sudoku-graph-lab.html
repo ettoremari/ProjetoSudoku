@@ -95,6 +95,7 @@ kbd { border: 1px solid #3c4b60; border-radius: 3px; padding: 1px 4px; color: #b
 .stats-list div:last-child { border-bottom: 0; padding-bottom: 1px; }
 .stats-list dt { color: var(--muted); font-size: 10px; }
 .stats-list dd { color: #dce5ef; margin: 0; font: 11px 'DM Mono', monospace; }
+#game-timer { color: var(--cyan); font-size: 13px; font-weight: 500; }
 .footer { text-align: center; color: #69798f; font-size: 9px; padding: 26px 0; }
 .footer span { color: var(--cyan); }
 
@@ -295,72 +296,6 @@ kbd { border: 1px solid #3c4b60; border-radius: 3px; padding: 1px 4px; color: #b
 }
 
     </style>
-
-
-
-  </head>
-  <body>
-    <main class="shell">
-      <section class="workspace" aria-label="Laboratório de Sudoku">
-        <aside class="control-panel panel">
-          <div class="panel-heading"><span class="step-index">01</span><h2>Configuração</h2></div>
-          <section class="phase-navigation" aria-label="Modalidades de jogo">
-            <p class="phase-label">MODALIDADES · COLORAÇÃO</p>
-            <button class="phase-step" type="button" data-phase="mini" aria-current="step"><span>01</span><b>Mini 4×4</b></button>
-            <button class="phase-step" type="button" data-phase="jigsaw"><span>02</span><b>Jigsaw 9×9</b></button>
-            <button class="phase-step" type="button" data-phase="free"><span>03</span><b>Grafo Livre</b></button>
-            <button class="phase-step" type="button" data-phase="classic"><span>04</span><b>Clássico 9×9</b></button>
-            <p id="phase-progress" class="phase-progress" aria-live="polite">Todas as modalidades estão liberadas. Jogue em qualquer ordem.</p>
-          </section>
-          <label class="range-label" for="clue-count"><span>Pistas iniciais</span><output id="clue-output" for="clue-count">40</output></label>
-          <input id="clue-count" type="range" min="17" max="81" value="40">
-          <div class="range-ends"><span>17 · MÍNIMO</span><span>81 · COMPLETO</span></div>
-          <button class="button button-primary" id="generate-button" type="button"><span aria-hidden="true">↻</span> Gerar novo puzzle</button>
-          <button class="button button-secondary" id="solve-button" type="button"><span aria-hidden="true">▶</span> Resolver por coloração</button>
-          <button class="button button-quiet" id="reset-button" type="button">Reiniciar simulação</button>
-          <p id="clue-hint" class="clue-hint" hidden></p>
-          <div class="legend">
-            <span><i class="legend-dot given-dot"></i>Pista original</span>
-            <span><i class="legend-dot solved-dot"></i>Valor calculado</span>
-            <span><i class="legend-dot selected-dot"></i>Vértice selecionado</span>
-          </div>
-          <p id="keyboard-hint" class="keyboard-hint">Selecione uma célula ou nó editável e use o teclado numérico. Apague com <kbd>Backspace</kbd> ou <kbd>Delete</kbd>.</p>
-        </aside>
-
-        <section class="board-panel panel" aria-labelledby="board-title">
-          <div class="panel-heading board-heading">
-            <div><span class="step-index" id="stage-index">01</span><h2 id="board-title">Mini-Sudoku 4×4</h2></div>
-            <span class="status-pill" id="status-pill"><i></i><span id="status-text">PRONTO</span></span>
-          </div>
-          <button class="xray-toggle" id="xray-toggle" type="button" aria-pressed="false" hidden>Ativar Raio-X</button>
-          <div id="sudoku-board" class="sudoku-board" role="grid" aria-label="Tabuleiro de Sudoku"></div>
-          <svg id="free-graph-board" class="free-graph-board" viewBox="0 0 520 400" role="grid" aria-label="Grafo livre de coloração" hidden></svg>
-          <div class="board-footer"><span id="clue-summary">40 pistas originais</span><span id="board-message" role="status">Selecione uma célula para inspecionar seu vértice.</span></div>
-          <input id="device-keyboard-input" class="device-keyboard-input" type="text" inputmode="numeric" pattern="[1-9]*" maxlength="1" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Teclado numérico, digite uma cor de 1 a 9" aria-describedby="keyboard-hint" tabindex="-1">
-        </section>
-
-        <aside class="insight-panel">
-          <section class="panel graph-panel">
-            <div class="panel-heading"><span class="step-index">03</span><h2>Grafo local</h2></div>
-            <p class="section-copy">Cada ponto é um vértice; as arestas ligam valores que não podem repetir cor. Selecione um ponto para sincronizar a célula.</p>
-            <svg id="graph-view" viewBox="0 0 220 180" role="group" aria-label="Grafo de vizinhança interativo da célula selecionada"></svg>
-            <p class="graph-caption" id="graph-caption">Selecione qualquer vértice.</p>
-            <p class="graph-legend" id="graph-legend">Cores disponíveis = valores · contorno vermelho = conflito · cinza = vazio</p>
-          </section>
-          <section class="panel stats-panel">
-            <div class="panel-heading"><span class="step-index">04</span><h2>Estatísticas</h2></div>
-            <dl class="stats-list">
-              <div><dt>Vértices</dt><dd id="vertex-count">0</dd></div>
-              <div><dt>Arestas</dt><dd id="edge-count">0</dd></div>
-              <div><dt>Coloridos</dt><dd id="colored-count">0 / 81</dd></div>
-              <div><dt>Tempo</dt><dd id="elapsed-time">—</dd></div>
-              <div><dt>Conflitos</dt><dd id="conflict-count">0</dd></div>
-            </dl>
-          </section>
-        </aside>
-      </section>
-      <footer class="footer">MRV · GRAU · FORWARD CHECKING <span>—</span> CADA COR É UM VALOR DE 1 A 9</footer>
-    </main>
     <script>
 (function (root) {
   'use strict';
@@ -862,6 +797,10 @@ kbd { border: 1px solid #3c4b60; border-radius: 3px; padding: 1px 4px; color: #b
   let selected = null;
   let busy = false;
   let xrayActive = false;
+  let gameTimerStartedAt = null;
+  let gameTimerElapsedMs = 0;
+  let gameTimerInterval = null;
+  let gameTimerFinished = false;
 
   try {
     const saved = JSON.parse(localStorage.getItem(solvedStorageKey) || '{}');
@@ -873,6 +812,46 @@ kbd { border: 1px solid #3c4b60; border-radius: 3px; padding: 1px 4px; color: #b
   function setText(id, value) {
     const element = document.getElementById(id);
     if (element) element.textContent = value;
+  }
+
+  function updateGameTimer() {
+    const elapsedMs = gameTimerElapsedMs + (gameTimerStartedAt === null ? 0 : performance.now() - gameTimerStartedAt);
+    const totalSeconds = Math.floor(elapsedMs / 1000);
+    const hours = Math.floor(totalSeconds / 3600);
+    const minutes = Math.floor((totalSeconds % 3600) / 60);
+    const seconds = totalSeconds % 60;
+    const pad = (value) => String(value).padStart(2, '0');
+    const formatted = hours ? `${pad(hours)}:${pad(minutes)}:${pad(seconds)}` : `${pad(minutes)}:${pad(seconds)}`;
+    setText('game-timer', formatted);
+  }
+
+  function startGameTimer() {
+    if (gameTimerStartedAt !== null || gameTimerFinished) return;
+    gameTimerStartedAt = performance.now();
+    gameTimerInterval = window.setInterval(updateGameTimer, 250);
+    updateGameTimer();
+  }
+
+  function stopGameTimer(finished = false) {
+    if (gameTimerStartedAt !== null) {
+      gameTimerElapsedMs += performance.now() - gameTimerStartedAt;
+      gameTimerStartedAt = null;
+    }
+    if (gameTimerInterval !== null) {
+      window.clearInterval(gameTimerInterval);
+      gameTimerInterval = null;
+    }
+    gameTimerFinished = gameTimerFinished || finished;
+    updateGameTimer();
+  }
+
+  function resetGameTimer() {
+    if (gameTimerInterval !== null) window.clearInterval(gameTimerInterval);
+    gameTimerStartedAt = null;
+    gameTimerElapsedMs = 0;
+    gameTimerInterval = null;
+    gameTimerFinished = false;
+    updateGameTimer();
   }
 
   function setStatus(label, state = '') {
@@ -1008,6 +987,7 @@ kbd { border: 1px solid #3c4b60; border-radius: 3px; padding: 1px 4px; color: #b
     solvedVertices = new Set();
     selected = values.findIndex((value, index) => !givens.has(index));
     if (selected < 0 && values.length) selected = 0;
+    resetGameTimer();
     cells.length = 0;
     boardElement.replaceChildren();
     if (mode.kind === 'grid') {
@@ -1136,6 +1116,7 @@ kbd { border: 1px solid #3c4b60; border-radius: 3px; padding: 1px 4px; color: #b
     setText('edge-count', String(graph.reduce((total, neighbors) => total + neighbors.length, 0) / 2));
     setText('clue-summary', mode.kind === 'graph' ? '12 nós · 18 conexões' : `${givens.size} pistas originais`);
     const complete = solved();
+    if (complete) stopGameTimer(true);
     setStatus(conflicts.size ? 'CONFLITO' : (complete ? 'CONCLUÍDO' : 'PRONTO'), conflicts.size ? 'error' : (complete ? 'solved' : ''));
     registerCompletion();
   }
@@ -1214,6 +1195,7 @@ kbd { border: 1px solid #3c4b60; border-radius: 3px; padding: 1px 4px; color: #b
 
   function setVertexValue(index, value) {
     if (index === null || givens.has(index) || busy || !Number.isInteger(value) || value < 0 || value > mode.colorCount) return;
+    if (value > 0) startGameTimer();
     values[index] = value;
     solvedVertices.delete(index);
     render();
@@ -1229,6 +1211,7 @@ kbd { border: 1px solid #3c4b60; border-radius: 3px; padding: 1px 4px; color: #b
     solvedVertices = new Set();
     selected = values.findIndex((value, index) => !givens.has(index));
     if (selected < 0 && values.length) selected = 0;
+    resetGameTimer();
     setText('elapsed-time', '—');
     render();
     updateGraph();
@@ -1364,5 +1347,69 @@ kbd { border: 1px solid #3c4b60; border-radius: 3px; padding: 1px 4px; color: #b
 }());
 
     </script>
+  </head>
+  <body>
+    <main class="shell">
+      <section class="workspace" aria-label="Laboratório de Sudoku">
+        <aside class="control-panel panel">
+          <div class="panel-heading"><span class="step-index">01</span><h2>Configuração</h2></div>
+          <section class="phase-navigation" aria-label="Modalidades de jogo">
+            <p class="phase-label">MODALIDADES · COLORAÇÃO</p>
+            <button class="phase-step" type="button" data-phase="mini" aria-current="step"><span>01</span><b>Mini 4×4</b></button>
+            <button class="phase-step" type="button" data-phase="jigsaw"><span>02</span><b>Jigsaw 9×9</b></button>
+            <button class="phase-step" type="button" data-phase="free"><span>03</span><b>Grafo Livre</b></button>
+            <button class="phase-step" type="button" data-phase="classic"><span>04</span><b>Clássico 9×9</b></button>
+            <p id="phase-progress" class="phase-progress" aria-live="polite">Todas as modalidades estão liberadas. Jogue em qualquer ordem.</p>
+          </section>
+          <label class="range-label" for="clue-count"><span>Pistas iniciais</span><output id="clue-output" for="clue-count">40</output></label>
+          <input id="clue-count" type="range" min="17" max="81" value="40">
+          <div class="range-ends"><span>17 · MÍNIMO</span><span>81 · COMPLETO</span></div>
+          <button class="button button-primary" id="generate-button" type="button"><span aria-hidden="true">↻</span> Gerar novo puzzle</button>
+          <button class="button button-secondary" id="solve-button" type="button"><span aria-hidden="true">▶</span> Resolver por coloração</button>
+          <button class="button button-quiet" id="reset-button" type="button">Reiniciar simulação</button>
+          <p id="clue-hint" class="clue-hint" hidden></p>
+          <div class="legend">
+            <span><i class="legend-dot given-dot"></i>Pista original</span>
+            <span><i class="legend-dot solved-dot"></i>Valor calculado</span>
+            <span><i class="legend-dot selected-dot"></i>Vértice selecionado</span>
+          </div>
+          <p id="keyboard-hint" class="keyboard-hint">Selecione uma célula ou nó editável e use o teclado numérico. Apague com <kbd>Backspace</kbd> ou <kbd>Delete</kbd>.</p>
+        </aside>
+
+        <section class="board-panel panel" aria-labelledby="board-title">
+          <div class="panel-heading board-heading">
+            <div><span class="step-index" id="stage-index">01</span><h2 id="board-title">Mini-Sudoku 4×4</h2></div>
+            <span class="status-pill" id="status-pill"><i></i><span id="status-text">PRONTO</span></span>
+          </div>
+          <button class="xray-toggle" id="xray-toggle" type="button" aria-pressed="false" hidden>Ativar Raio-X</button>
+          <div id="sudoku-board" class="sudoku-board" role="grid" aria-label="Tabuleiro de Sudoku"></div>
+          <svg id="free-graph-board" class="free-graph-board" viewBox="0 0 520 400" role="grid" aria-label="Grafo livre de coloração" hidden></svg>
+          <div class="board-footer"><span id="clue-summary">40 pistas originais</span><span id="board-message" role="status">Selecione uma célula para inspecionar seu vértice.</span></div>
+          <input id="device-keyboard-input" class="device-keyboard-input" type="text" inputmode="numeric" pattern="[1-9]*" maxlength="1" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Teclado numérico, digite uma cor de 1 a 9" aria-describedby="keyboard-hint" tabindex="-1">
+        </section>
+
+        <aside class="insight-panel">
+          <section class="panel graph-panel">
+            <div class="panel-heading"><span class="step-index">03</span><h2>Grafo local</h2></div>
+            <p class="section-copy">Cada ponto é um vértice; as arestas ligam valores que não podem repetir cor. Selecione um ponto para sincronizar a célula.</p>
+            <svg id="graph-view" viewBox="0 0 220 180" role="group" aria-label="Grafo de vizinhança interativo da célula selecionada"></svg>
+            <p class="graph-caption" id="graph-caption">Selecione qualquer vértice.</p>
+            <p class="graph-legend" id="graph-legend">Cores disponíveis = valores · contorno vermelho = conflito · cinza = vazio</p>
+          </section>
+          <section class="panel stats-panel">
+            <div class="panel-heading"><span class="step-index">04</span><h2>Estatísticas</h2></div>
+            <dl class="stats-list">
+              <div><dt>Vértices</dt><dd id="vertex-count">0</dd></div>
+              <div><dt>Arestas</dt><dd id="edge-count">0</dd></div>
+              <div><dt>Coloridos</dt><dd id="colored-count">0 / 81</dd></div>
+              <div><dt>Cronômetro</dt><dd id="game-timer" title="Começa na primeira jogada e para ao concluir">00:00</dd></div>
+              <div><dt>Tempo do solver</dt><dd id="elapsed-time">—</dd></div>
+              <div><dt>Conflitos</dt><dd id="conflict-count">0</dd></div>
+            </dl>
+          </section>
+        </aside>
+      </section>
+      <footer class="footer">MRV · GRAU · FORWARD CHECKING <span>—</span> CADA COR É UM VALOR DE 1 A 9</footer>
+    </main>
   </body>
 </html>
